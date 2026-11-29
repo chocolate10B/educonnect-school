@@ -1,1 +1,1 @@
-# educonnect.
+# educonnect-school 
