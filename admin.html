@@ -1,0 +1,484 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduConnect Admin Dashboard</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">E</div>
+      <div>
+        <h2>EduConnect</h2>
+        <small>School Management</small>
+      </div>
+    </div>
+
+    <div class="admin-label">ADMINISTRATOR</div>
+
+    <nav>
+      <button class="nav-btn active" data-page="overview">Overview</button>
+      <button class="nav-btn" data-page="students">Students</button>
+      <button class="nav-btn" data-page="teachers">Teachers</button>
+      <button class="nav-btn" data-page="classes">Classes</button>
+      <button class="nav-btn" data-page="fees">School Fees</button>
+      <button class="nav-btn" data-page="reports">School Reports</button>
+      <button class="nav-btn" data-page="announcements">Announcements</button>
+    <button class="nav-btn" data-page="parents">Parent Accounts</button>  
+    </nav>
+
+    <button id="logoutBtn" class="logout-btn">Log Out</button>
+  </aside>
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Overview</h1>
+        <p>Welcome to your school administration centre.</p>
+      </div>
+      <div class="profile">
+        <div class="avatar">A</div>
+        <span>Administrator</span>
+      </div>
+    </header>
+
+    <section class="page active" id="overview">
+      <div class="welcome-banner">
+        <h2>Welcome, Administrator!</h2>
+        <p>Manage your school's activities from one place.</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Total Students</span>
+          <strong id="studentCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Total Teachers</span>
+          <strong id="teacherCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Total Classes</span>
+          <strong id="classCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Announcements</span>
+          <strong id="announcementCount">0</strong>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Quick Actions</h2>
+        <div class="quick-actions">
+          <button class="action-btn" data-go="students">Register Student</button>
+          <button class="action-btn" data-go="teachers">Add Teacher</button>
+          <button class="action-btn" data-go="classes">Create Class</button>
+          <button class="action-btn" data-go="announcements">Post Announcement</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Recent Announcements</h2>
+        <div id="recentAnnouncements">
+          <p class="empty">No announcements yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="students">
+      <div class="panel">
+        <h2>Register New Student</h2>
+        <form id="studentForm">
+          <label>Student Full Name</label>
+          <input id="studentName" type="text" placeholder="Enter full name" required>
+
+          <label>Admission Number</label>
+          <input id="admissionNumber" type="text" placeholder="Automatic registration number" required>
+
+          <label>Class</label>
+          <input id="studentClass" type="text" placeholder="Example: JSS 1" required>
+
+          <button type="submit" class="primary-btn">Register Student</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Student Records</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Admission No.</th>
+                <th>Class</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="studentTable">
+              <tr><td colspan="4" class="empty">No students registered.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEACHER REGISTRATION -->
+    <section class="page" id="teachers">
+      <div class="panel">
+        <h2>Register New Teacher</h2>
+
+        <form id="teacherForm">
+
+          <label>Teacher Full Name</label>
+          <input id="teacherName" type="text"
+            placeholder="Enter full name" required>
+
+          <label>Teacher ID</label>
+          <input id="teacherId" type="text"
+            placeholder="Example: TCH001" required>
+
+          <label>Login Password</label>
+          <input id="teacherPassword" type="password"
+            placeholder="Create teacher password"
+            minlength="6" required>
+
+          <label>Subjects Assigned</label>
+          <div class="assignment-options">
+
+            <label><input type="checkbox" name="teacherSubject" value="Mathematics"> Mathematics</label>
+            <label><input type="checkbox" name="teacherSubject" value="English"> English</label>
+            <label><input type="checkbox" name="teacherSubject" value="Biology"> Biology</label>
+            <label><input type="checkbox" name="teacherSubject" value="Chemistry"> Chemistry</label>
+            <label><input type="checkbox" name="teacherSubject" value="Physics"> Physics</label>
+            <label><input type="checkbox" name="teacherSubject" value="Economics"> Economics</label>
+            <label><input type="checkbox" name="teacherSubject" value="Commerce"> Commerce</label>
+            <label><input type="checkbox" name="teacherSubject" value="Further Mathematics"> Further Mathematics</label>
+            <label><input type="checkbox" name="teacherSubject" value="Government"> Government</label>
+            <label><input type="checkbox" name="teacherSubject" value="Literature"> Literature</label>
+            <label><input type="checkbox" name="teacherSubject" value="Agricultural Science"> Agricultural Science</label>
+            <label><input type="checkbox" name="teacherSubject" value="Computer Studies"> Computer Studies</label>
+
+          </div>
+
+          <label>Classes Assigned</label>
+          <div class="assignment-options">
+
+            <label><input type="checkbox" name="teacherClass" value="JSS 1"> JSS 1</label>
+            <label><input type="checkbox" name="teacherClass" value="JSS 2"> JSS 2</label>
+            <label><input type="checkbox" name="teacherClass" value="JSS 3"> JSS 3</label>
+            <label><input type="checkbox" name="teacherClass" value="SS 1"> SS 1</label>
+            <label><input type="checkbox" name="teacherClass" value="SS 2"> SS 2</label>
+            <label><input type="checkbox" name="teacherClass" value="SS 3"> SS 3</label>
+
+          </div>
+
+          <button type="submit" class="primary-btn">
+            Register Teacher
+          </button>
+
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Teacher Records</h2>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Teacher ID</th>
+                <th>Subjects</th>
+                <th>Classes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody id="teacherTable">
+              <tr>
+                <td colspan="5" class="empty">No teachers registered.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="classes">
+      <div class="panel">
+        <h2>Create New Class</h2>
+        <form id="classForm">
+          <label>Class Name</label>
+          <input id="className" type="text" placeholder="Example: JSS 1" required>
+
+          <label>Class Teacher</label>
+          <input id="classTeacher" type="text" placeholder="Enter class teacher's name" required>
+
+          <button type="submit" class="primary-btn">Create Class</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Class Records</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Class Teacher</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="classTable">
+              <tr><td colspan="3" class="empty">No classes created.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="fees">
+
+      <div class="panel">
+        <h2>Configure School Fees</h2>
+        <p class="description">Set the fees payable by students in each class, session and term.</p>
+
+        <form id="feeConfigForm">
+          <label>Class</label>
+          <select id="feeClass" required>
+            <option value="">Select class</option>
+          </select>
+
+          <label>Academic Session</label>
+          <input id="feeSession" type="text" placeholder="Example: 2026/2027" required>
+
+          <label>Term</label>
+          <select id="feeTerm" required>
+            <option value="">Select term</option>
+            <option value="First Term">First Term</option>
+            <option value="Second Term">Second Term</option>
+            <option value="Third Term">Third Term</option>
+          </select>
+
+          <label>Total School Fees (₦)</label>
+          <input id="classFeeAmount" type="number" min="1" placeholder="Enter fee amount" required>
+
+          <button type="submit" class="primary-btn">Save Fee Configuration</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Official School Bank Account</h2>
+        <p class="description">These details will be displayed to parents for bank transfer instructions.</p>
+
+        <form id="bankDetailsForm">
+          <label>Bank Name</label>
+          <input id="bankName" type="text" placeholder="Enter bank name" required>
+
+          <label>Account Name</label>
+          <input id="bankAccountName" type="text" placeholder="Enter official account name" required>
+
+          <label>Account Number</label>
+          <input id="bankAccountNumber" type="text" inputmode="numeric" maxlength="10" placeholder="10-digit account number" required>
+
+          <button type="submit" class="primary-btn">Save Bank Details</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Configured Class Fees</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Session</th>
+                <th>Term</th>
+                <th>Amount</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="feeConfigTable">
+              <tr><td colspan="5" class="empty">No fee configurations yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Payment Records</h2>
+        <p class="description">Payments will appear here when recorded and verified.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Student Reg. No.</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="adminPaymentTable">
+              <tr><td colspan="5" class="empty">No payment records yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- SCHOOL REPORTS -->
+    <section class="page" id="reports">
+
+      <div class="panel">
+        <h2>School Reports Centre</h2>
+        <p class="description">
+          View and manage important academic and administrative reports.
+        </p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Student Records</span>
+          <strong id="reportStudentCount">0</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Confirmed Payments</span>
+          <strong id="reportPaymentCount">0</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Registered Teachers</span>
+          <strong id="reportTeacherCount">0</strong>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Available Reports</h2>
+
+        <div class="quick-actions">
+          <button class="action-btn" type="button" data-report="students">Student Report</button>
+          <button class="action-btn" type="button" data-report="payments">Fee Collection Report</button>
+          <button class="action-btn" type="button" data-report="teachers">Teacher Report</button>
+          <button class="action-btn" type="button" data-report="attendance">Attendance Report</button>
+          <button class="action-btn" type="button" data-report="academic">Academic Performance</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Report Preview</h2>
+        <div id="reportOutput">
+          <p class="empty">Select a report above to view its details.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="page" id="announcements">
+      <div class="panel">
+        <h2>Publish Announcement</h2>
+        <form id="announcementForm">
+          <label>Announcement Title</label>
+          <input id="announcementTitle" type="text" placeholder="Enter announcement title" required>
+
+          <label>Announcement Message</label>
+          <textarea id="announcementText" rows="5" placeholder="Write your announcement" required></textarea>
+
+          <button type="submit" class="primary-btn">Publish Announcement</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Published Announcements</h2>
+        <div id="announcementList">
+          <p class="empty">No announcements published.</p>
+        </div>
+      </div>
+    </section>
+
+<!-- PARENT ACCOUNT MANAGEMENT -->
+<section class="page" id="parents">
+
+  <div class="panel">
+    <h2>Register Parent Account</h2>
+
+    <form id="parentForm">
+
+      <label>Parent Full Name</label>
+      <input
+        type="text"
+        id="parentName"
+        placeholder="Enter parent's full name"
+        required
+      >
+
+      <label>Email Address</label>
+      <input
+        type="email"
+        id="parentEmail"
+        placeholder="Enter parent's email"
+        required
+      >
+
+      <label>Login Password</label>
+      <input
+        type="password"
+        id="parentPassword"
+        placeholder="Create login password"
+        minlength="6"
+        required
+      >
+
+      <label>Select Student</label>
+      <select id="parentStudent" required>
+        <option value="">Select student</option>
+      </select>
+
+      <button type="submit" class="primary-btn">
+        Register Parent
+      </button>
+
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>Registered Parent Accounts</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Parent Name</th>
+            <th>Email</th>
+            <th>Student</th>
+            <th>Admission Number</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="parentTable">
+          <tr>
+            <td colspan="5" class="empty">
+              No parent accounts registered.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</section>  </main>
+</div>
+
+<script src="admin.js"></script>
+</body>
+</html>

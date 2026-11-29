@@ -1,0 +1,78 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register School - EduConnect</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 430px;
+      margin: 30px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+    }
+    h2 { color: #174ea6; text-align: center; }
+    input {
+      width: 100%;
+      padding: 13px;
+      margin: 9px 0;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #174ea6;
+      color: white;
+      border: none;
+      border-radius: 7px;
+      margin-top: 12px;
+      font-size: 16px;
+    }
+    #message { margin-top: 15px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>EduConnect</h2>
+  <h3>Register Your School</h3>
+
+  <form id="registerForm">
+    <input id="schoolName" placeholder="School name" required>
+    <input id="schoolEmail" type="email"
+      placeholder="School contact email" required>
+
+    <hr>
+
+    <h3>Administrator Account</h3>
+
+    <input id="adminName" placeholder="Administrator full name" required>
+    <input id="adminEmail" type="email"
+      placeholder="Administrator email" required>
+    <input id="adminPassword" type="password"
+      placeholder="Create password" minlength="8" required>
+
+    <button type="submit" id="registerButton">
+      Register School
+    </button>
+  </form>
+
+  <p id="message"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="register.js"></script>
+
+</body>
+</html>

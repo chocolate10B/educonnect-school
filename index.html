@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduConnect - Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main class="login-container">
+    <h1>EduConnect</h1>
+    <p>School Management System</p>
+
+    <form id="loginForm">
+      <label for="schoolId">School ID</label>
+      <input type="text" id="schoolId" placeholder="Enter School ID" required>
+
+      <label for="role">Account Type</label>
+      <select id="role" required>
+        <option value="">Select Account Type</option>
+        <option value="Administrator">Administrator</option>
+        <option value="Teacher">Teacher</option>
+        <option value="Student">Student</option>
+        <option value="Parent">Parent</option>
+      </select>
+
+      <label for="username">Email or User ID</label>
+      <input type="text" id="username" placeholder="Enter email or User ID" required>
+
+      <label for="password">Password</label>
+      <div class="password-container">
+        <input type="password" id="password" placeholder="Enter password" required>
+        <button type="button" id="togglePassword">Show</button>
+      </div>
+
+      <p id="message"></p>
+      <button type="submit">Sign In</button>
+      <a href="#" id="forgotPassword">Forgot password?</a>
+    </form>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="main.js"></script>
+
+</body>
+</html>

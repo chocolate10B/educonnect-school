@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduConnect - Student Dashboard</title>
+  <link rel="stylesheet" href="student.css">
+</head>
+<body>
+
+  <header class="student-header">
+    <h2>EduConnect</h2>
+    <button id="logoutBtn">Logout</button>
+  </header>
+
+  <main class="student-container">
+    <section class="welcome-card">
+      <h1>Welcome, Student!</h1>
+      <p>Welcome to your student dashboard.</p>
+    </section>
+
+    <section class="student-grid">
+      <div class="student-card">
+        <h3>My Profile</h3>
+        <p>View your personal information.</p>
+        <button onclick="showSection('profile')">Open</button>
+      </div>
+
+      <div class="student-card">
+        <h3>My Results</h3>
+        <p>Check your academic performance.</p>
+        <button onclick="showSection('results')">Open</button>
+      </div>
+
+      <div class="student-card">
+        <h3>My Attendance</h3>
+        <p>View your attendance records.</p>
+        <button onclick="showSection('attendance')">Open</button>
+      </div>
+
+      <div class="student-card">
+        <h3>Announcements</h3>
+        <p>Read school announcements.</p>
+        <button onclick="showSection('announcements')">Open</button>
+      </div>
+    </section>
+
+    <section id="profile" class="details-section">
+      <h2>My Profile</h2>
+      <p>Your profile information will appear here.</p>
+    </section>
+
+    <section id="results" class="details-section">
+      <h2>My Results</h2>
+      <p>Your examination results will appear here.</p>
+    </section>
+
+    <section id="attendance" class="details-section">
+      <h2>My Attendance</h2>
+      <p>Your attendance records will appear here.</p>
+    </section>
+
+    <section id="announcements" class="details-section">
+      <h2>Announcements</h2>
+      <p>School announcements will appear here.</p>
+    </section>
+  </main>
+
+  <script src="student.js"></script>
+</body>
+</html>

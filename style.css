@@ -1,0 +1,139 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  padding: 24px 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: Arial, sans-serif;
+  background: #f3f6fb;
+  color: #172b4d;
+}
+
+.login-container {
+  width: 100%;
+  max-width: 460px;
+  padding: 32px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(20, 45, 80, 0.10);
+}
+
+.login-container > h1 {
+  color: #123b70;
+  font-size: 30px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.login-container > p {
+  color: #64748b;
+  font-size: 15px;
+  text-align: center;
+  margin-bottom: 26px;
+}
+
+label {
+  display: block;
+  margin: 18px 0 8px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+input,
+select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #172b4d;
+  font: inherit;
+  font-size: 16px;
+}
+
+input:focus,
+select:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #2563a9;
+}
+
+.password-container {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.password-container input {
+  flex: 1;
+  min-width: 0;
+}
+
+#togglePassword {
+  padding: 0 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #e8eef7;
+  color: #123b70;
+  font: inherit;
+  cursor: pointer;
+}
+
+#loginForm button[type="submit"] {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 20px;
+  border: none;
+  border-radius: 9px;
+  background: #123b70;
+  color: #ffffff;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#loginForm button[type="submit"]:active {
+  background: #1e5492;
+}
+
+#message {
+  margin-top: 12px;
+  font-size: 14px;
+  text-align: center;
+}
+
+#forgotPassword {
+  display: block;
+  margin-top: 18px;
+  color: #2563a9;
+  font-size: 14px;
+  text-align: center;
+  text-decoration: none;
+}
+
+#forgotPassword:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 16px;
+  }
+
+  .login-container {
+    padding: 24px 20px;
+  }
+
+  .login-container > h1 {
+    font-size: 27px;
+  }
+}

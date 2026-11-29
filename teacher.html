@@ -1,0 +1,178 @@
+  
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduConnect - Teacher Dashboard</title>
+  <link rel="stylesheet" href="teacher.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <h2>EduConnect</h2>
+    <button id="logoutBtn">Log Out</button>
+  </header>
+
+  <div class="dashboard">
+    <aside class="sidebar">
+      <h3>Teacher Portal</h3>
+      <button class="nav-btn active" data-page="overview">Overview</button>
+      <button class="nav-btn" data-page="classes">My Classes</button>
+      <button class="nav-btn" data-page="students">My Students</button>
+      <button class="nav-btn" data-page="results">Student Results</button>
+      <button class="nav-btn" data-page="attendance">Attendance</button>
+      <button class="nav-btn" data-page="announcements">Announcements</button>
+    </aside>
+
+    <main class="main-content">
+      <h1 id="pageTitle">Teacher Overview</h1>
+
+      <section class="page active" id="overview">
+        <div class="welcome-card">
+          <h2>Welcome, Teacher!</h2>
+          <p>Manage your classes, students, results and attendance.</p>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <h3>My Classes</h3>
+            <p id="classCount">0</p>
+          </div>
+          <div class="summary-card">
+            <h3>My Students</h3>
+            <p id="studentCount">0</p>
+          </div>
+          <div class="summary-card">
+            <h3>Results Entered</h3>
+            <p id="resultCount">0</p>
+          </div>
+        </div>
+
+        <div class="content-card">
+          <h2>Quick Actions</h2>
+          <button class="action-btn" data-go="results">Enter Results</button>
+          <button class="action-btn" data-go="attendance">Record Attendance</button>
+          <button class="action-btn" data-go="students">View Students</button>
+        </div>
+      </section>
+
+      <section class="page" id="classes">
+        <div class="content-card">
+          <h2>My Classes</h2>
+          <div id="classList"></div>
+        </div>
+      </section>
+
+      <section class="page" id="students">
+        <div class="content-card">
+          <h2>My Students</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Registration Number</th>
+                  <th>Student Name</th>
+                  <th>Class</th>
+                </tr>
+              </thead>
+              <tbody id="studentTable">
+                <tr><td colspan="3">No students found.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="results">
+        <div class="content-card">
+          <h2>Enter Student Results</h2>
+
+          <form id="resultForm">
+            <label>Student Registration Number</label>
+            <input id="resultStudent" required placeholder="EDU/2026/0001">
+
+            <label>Subject</label>
+            <input id="resultSubject" required placeholder="e.g. Mathematics">
+
+            <label>Test Score</label>
+            <input id="testScore" type="number" min="0" max="40" required>
+
+            <label>Examination Score</label>
+            <input id="examScore" type="number" min="0" max="60" required>
+
+            <button type="submit">Save Result</button>
+          </form>
+
+          <h3>Recorded Results</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Registration Number</th>
+                  <th>Subject</th>
+                  <th>Test</th>
+                  <th>Exam</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody id="resultTable">
+                <tr><td colspan="5">No results entered.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="attendance">
+        <div class="content-card">
+          <h2>Record Attendance</h2>
+
+          <form id="attendanceForm">
+            <label>Student Registration Number</label>
+            <input id="attendanceStudent" required placeholder="EDU/2026/0001">
+
+            <label>Attendance Status</label>
+            <select id="attendanceStatus" required>
+              <option value="">Select status</option>
+              <option value="Present">Present</option>
+              <option value="Absent">Absent</option>
+              <option value="Late">Late</option>
+            </select>
+
+            <button type="submit">Save Attendance</button>
+          </form>
+
+          <h3>Attendance Records</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Registration Number</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceTable">
+                <tr><td colspan="3">No attendance records.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="announcements">
+        <div class="content-card">
+          <h2>School Announcements</h2>
+          <div id="announcementList">
+            <p>No announcements available.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="teacher.js"></script>
+</body>
+</html>
