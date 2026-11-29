@@ -1,4 +1,3 @@
-
 "use strict";
 
 const form = document.getElementById("registerForm");
@@ -19,12 +18,16 @@ form.addEventListener("submit", async function (event) {
   message.textContent = "";
 
   try {
-    const { data, error } = await supabaseClient.auth.signUp({
+    const redirectUrl = new URL(
+      "register-confirm.html",
+      window.location.href
+    ).href;
+
+    const { error } = await supabaseClient.auth.signUp({
       email: adminEmail,
       password: password,
       options: {
-        emailRedirectTo:
-          window.location.origin + "/register-confirm.html",
+        emailRedirectTo: redirectUrl,
         data: {
           admin_name: adminName,
           school_name: schoolName,
@@ -37,15 +40,15 @@ form.addEventListener("submit", async function (event) {
 
     message.style.color = "green";
     message.textContent =
-      "Account created. Check your administrator email and verify it to continue.";
-    
+      "Account created. Check your email to verify your account.";
+
     form.reset();
 
   } catch (error) {
     message.style.color = "red";
     message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Register School";
   }
-
-  button.disabled = false;
-  button.textContent = "Register School";
 });
