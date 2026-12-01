@@ -1,0 +1,102 @@
+
+"use strict";
+
+const loginForm = document.getElementById("ownerLoginForm");
+const emailInput = document.getElementById("ownerEmail");
+const passwordInput = document.getElementById("ownerPassword");
+const loginButton = document.getElementById("ownerLoginButton");
+const message = document.getElementById("ownerMessage");
+
+const dashboard = document.getElementById("ownerDashboard");
+const logoutButton = document.getElementById("ownerLogoutButton");
+
+const schoolForm = document.getElementById("schoolRegistrationForm");
+const schoolName = document.getElementById("schoolName");
+const contactEmail = document.getElementById("schoolContactEmail");
+const administratorEmail = document.getElementById("administratorEmail");
+const registerButton = document.getElementById("registerSchoolButton");
+const schoolMessage = document.getElementById("schoolMessage");
+
+loginForm.addEventListener("submit", async function (event) {
+  event.preventDefault();
+
+  message.textContent = "Signing in...";
+  loginButton.disabled = true;
+
+  try {
+    const { error } = await supabaseClient.auth.signInWithPassword({
+      email: emailInput.value.trim(),
+      password: passwordInput.value
+    });
+
+    if (error) throw error;
+
+    const { data: isOwner, error: ownerError } =
+      await supabaseClient.rpc("is_platform_owner");
+
+    if (ownerError) throw ownerError;
+
+    if (isOwner !== true) {
+      await supabaseClient.auth.signOut();
+      throw new Error("This account is not authorised as Platform Owner.");
+    }
+
+    loginForm.hidden = true;
+    dashboard.hidden = false;
+    message.textContent = "";
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    loginButton.disabled = false;
+  }
+});
+
+schoolForm.addEventListener("submit", async function (event) {
+  event.preventDefault();
+
+  registerButton.disabled = true;
+  schoolMessage.textContent = "Registering school...";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "register_school_by_owner",
+      {
+        p_school_name: schoolName.value.trim(),
+        p_contact_email: contactEmail.value.trim(),
+        p_administrator_email: administratorEmail.value.trim()
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data || data.success !== true) {
+      throw new Error(data?.message || "School registration failed.");
+    }
+
+    schoolMessage.textContent =
+      "School registered successfully! School ID: " +
+      data.school_id +
+      " | School Code: " +
+      data.school_code;
+
+    schoolForm.reset();
+
+  } catch (error) {
+    schoolMessage.textContent = error.message;
+  } finally {
+    registerButton.disabled = false;
+  }
+});
+
+logoutButton.addEventListener("click", async function () {
+  await supabaseClient.auth.signOut();
+
+  dashboard.hidden = true;
+  loginForm.hidden = false;
+  passwordInput.value = "";
+  schoolForm.reset();
+
+  message.textContent = "You have signed out.";
+  schoolMessage.textContent = "";
+});

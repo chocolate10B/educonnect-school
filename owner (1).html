@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduConnect Platform Owner</title>
+  <link rel="stylesheet" href="owner.css">
+</head>
+<body>
+
+  <main class="owner-container">
+    <h1>EduConnect</h1>
+    <h2>Platform Owner Portal</h2>
+
+    <form id="ownerLoginForm">
+      <label for="ownerEmail">Email address</label>
+      <input type="email" id="ownerEmail" required placeholder="Your owner email">
+
+      <label for="ownerPassword">Password</label>
+      <input type="password" id="ownerPassword" required placeholder="Your password">
+
+      <button type="submit" id="ownerLoginButton">Sign In</button>
+      <p id="ownerMessage"></p>
+    </form>
+
+    <section id="ownerDashboard" hidden>
+      <h2>Owner Dashboard</h2>
+      <p>Welcome to EduConnect Platform Management.</p>
+
+      <div class="owner-section">
+        <h3>Register a New School</h3>
+
+        <form id="schoolRegistrationForm">
+          <label for="schoolName">School name</label>
+          <input type="text" id="schoolName" required placeholder="Enter school name">
+
+          <label for="schoolContactEmail">School contact email</label>
+          <input type="email" id="schoolContactEmail" required placeholder="School contact email">
+
+          <label for="administratorEmail">Administrator email</label>
+          <input type="email" id="administratorEmail" required placeholder="Assigned administrator email">
+
+          <button type="submit" id="registerSchoolButton">Register School</button>
+          <p id="schoolMessage"></p>
+        </form>
+      </div>
+
+      <button type="button" id="ownerLogoutButton">Sign Out</button>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="owner.js"></script>
+
+</body>
+</html>
