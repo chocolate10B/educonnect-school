@@ -10,7 +10,6 @@ const emailInput = document.getElementById("ownerEmail");
 const passwordInput = document.getElementById("ownerPassword");
 const loginButton = document.getElementById("ownerLoginButton");
 const message = document.getElementById("ownerMessage");
-
 const dashboard = document.getElementById("ownerDashboard");
 const logoutButton = document.getElementById("ownerLogoutButton");
 
@@ -88,15 +87,23 @@ schoolForm.addEventListener("submit", async function(event) {
 
     const result = Array.isArray(data) ? data[0] : data;
 
-    if (!result || !result.created_school_code) {
+    if (!result) {
+      throw new Error("No registration response received.");
+    }
+
+    if (result.success !== true) {
       throw new Error(
-        "Registration returned no School ID."
+        result.message || "School registration was unsuccessful."
       );
+    }
+
+    if (!result.school_code) {
+      throw new Error("Registration succeeded but no School ID was returned.");
     }
 
     schoolMessage.textContent =
       "School registered successfully! School ID: " +
-      result.created_school_code;
+      result.school_code;
 
     schoolForm.reset();
 
