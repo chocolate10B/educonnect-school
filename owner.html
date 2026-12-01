@@ -7,6 +7,7 @@
   <title>EduConnect Platform Owner</title>
   <link rel="stylesheet" href="owner.css">
 </head>
+
 <body>
 
   <main class="owner-container">
@@ -14,22 +15,23 @@
     <h1>EduConnect</h1>
     <h2>Platform Owner Portal</h2>
 
+    <!-- OWNER LOGIN -->
     <form id="ownerLoginForm">
 
       <label for="ownerEmail">Email address</label>
       <input
         type="email"
         id="ownerEmail"
-        required
         placeholder="Your owner email"
+        required
       >
 
       <label for="ownerPassword">Password</label>
       <input
         type="password"
         id="ownerPassword"
-        required
         placeholder="Your password"
+        required
       >
 
       <button type="submit" id="ownerLoginButton">
@@ -40,11 +42,14 @@
 
     </form>
 
+    <!-- OWNER DASHBOARD -->
     <section id="ownerDashboard" hidden>
 
       <h2>Owner Dashboard</h2>
+
       <p>Welcome to EduConnect Platform Management.</p>
 
+      <!-- SCHOOL REGISTRATION -->
       <div class="owner-section">
 
         <h3>Register a New School</h3>
@@ -55,28 +60,30 @@
           <input
             type="text"
             id="schoolName"
-            required
             placeholder="Enter school name"
+            required
           >
 
           <label for="schoolContactEmail">
             School contact email
           </label>
+
           <input
             type="email"
             id="schoolContactEmail"
-            required
             placeholder="School contact email"
+            required
           >
 
           <label for="administratorEmail">
             Administrator email
           </label>
+
           <input
             type="email"
             id="administratorEmail"
-            required
             placeholder="Assigned administrator email"
+            required
           >
 
           <button type="submit" id="registerSchoolButton">
@@ -89,6 +96,7 @@
 
       </div>
 
+      <!-- LOGOUT -->
       <button type="button" id="ownerLogoutButton">
         Sign Out
       </button>
@@ -97,8 +105,11 @@
 
   </main>
 
+  <!-- SUPABASE -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <script src="supabase-config.js"></script>
+
   <script src="owner.js"></script>
 
 </body>
