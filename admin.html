@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-
 <div class="app">
 
   <aside class="sidebar">
@@ -30,14 +29,13 @@
       <button class="nav-btn" data-page="fees">School Fees</button>
       <button class="nav-btn" data-page="reports">School Reports</button>
       <button class="nav-btn" data-page="announcements">Announcements</button>
-    <button class="nav-btn" data-page="parents">Parent Accounts</button>  
+      <button class="nav-btn" data-page="parents">Parent Accounts</button>
     </nav>
 
     <button id="logoutBtn" class="logout-btn">Log Out</button>
   </aside>
 
   <main class="main-content">
-
     <header class="topbar">
       <div>
         <h1 id="pageTitle">Overview</h1>
@@ -49,6 +47,7 @@
       </div>
     </header>
 
+    <!-- OVERVIEW -->
     <section class="page active" id="overview">
       <div class="welcome-banner">
         <h2>Welcome, Administrator!</h2>
@@ -92,6 +91,7 @@
       </div>
     </section>
 
+    <!-- STUDENTS -->
     <section class="page" id="students">
       <div class="panel">
         <h2>Register New Student</h2>
@@ -100,7 +100,7 @@
           <input id="studentName" type="text" placeholder="Enter full name" required>
 
           <label>Admission Number</label>
-          <input id="admissionNumber" type="text" placeholder="Automatic registration number" required>
+          <input id="admissionNumber" type="text" placeholder="Automatic registration number" required readonly>
 
           <label>Class</label>
           <input id="studentClass" type="text" placeholder="Example: JSS 1" required>
@@ -129,29 +129,22 @@
       </div>
     </section>
 
-    <!-- TEACHER REGISTRATION -->
+    <!-- TEACHERS -->
     <section class="page" id="teachers">
       <div class="panel">
         <h2>Register New Teacher</h2>
-
         <form id="teacherForm">
-
           <label>Teacher Full Name</label>
-          <input id="teacherName" type="text"
-            placeholder="Enter full name" required>
+          <input id="teacherName" type="text" placeholder="Enter full name" required>
 
           <label>Teacher ID</label>
-          <input id="teacherId" type="text"
-            placeholder="Example: TCH001" required>
+          <input id="teacherId" type="text" placeholder="Example: TCH001" required>
 
           <label>Login Password</label>
-          <input id="teacherPassword" type="password"
-            placeholder="Create teacher password"
-            minlength="6" required>
+          <input id="teacherPassword" type="password" placeholder="Create teacher password" minlength="6" required>
 
           <label>Subjects Assigned</label>
           <div class="assignment-options">
-
             <label><input type="checkbox" name="teacherSubject" value="Mathematics"> Mathematics</label>
             <label><input type="checkbox" name="teacherSubject" value="English"> English</label>
             <label><input type="checkbox" name="teacherSubject" value="Biology"> Biology</label>
@@ -164,31 +157,19 @@
             <label><input type="checkbox" name="teacherSubject" value="Literature"> Literature</label>
             <label><input type="checkbox" name="teacherSubject" value="Agricultural Science"> Agricultural Science</label>
             <label><input type="checkbox" name="teacherSubject" value="Computer Studies"> Computer Studies</label>
-
           </div>
 
           <label>Classes Assigned</label>
-          <div class="assignment-options">
-
-            <label><input type="checkbox" name="teacherClass" value="JSS 1"> JSS 1</label>
-            <label><input type="checkbox" name="teacherClass" value="JSS 2"> JSS 2</label>
-            <label><input type="checkbox" name="teacherClass" value="JSS 3"> JSS 3</label>
-            <label><input type="checkbox" name="teacherClass" value="SS 1"> SS 1</label>
-            <label><input type="checkbox" name="teacherClass" value="SS 2"> SS 2</label>
-            <label><input type="checkbox" name="teacherClass" value="SS 3"> SS 3</label>
-
+          <div class="assignment-options" id="teacherClassOptions">
+            <p class="empty">Create classes before assigning teachers.</p>
           </div>
 
-          <button type="submit" class="primary-btn">
-            Register Teacher
-          </button>
-
+          <button type="submit" class="primary-btn">Register Teacher</button>
         </form>
       </div>
 
       <div class="panel">
         <h2>Teacher Records</h2>
-
         <div class="table-wrap">
           <table>
             <thead>
@@ -200,17 +181,15 @@
                 <th>Action</th>
               </tr>
             </thead>
-
             <tbody id="teacherTable">
-              <tr>
-                <td colspan="5" class="empty">No teachers registered.</td>
-              </tr>
+              <tr><td colspan="5" class="empty">No teachers registered.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
+    <!-- CLASSES -->
     <section class="page" id="classes">
       <div class="panel">
         <h2>Create New Class</h2>
@@ -218,8 +197,8 @@
           <label>Class Name</label>
           <input id="className" type="text" placeholder="Example: JSS 1" required>
 
-          <label>Class Teacher</label>
-          <input id="classTeacher" type="text" placeholder="Enter class teacher's name" required>
+          <label>Class Teacher (Optional)</label>
+          <input id="classTeacher" type="text" placeholder="Enter teacher name or ID if available">
 
           <button type="submit" class="primary-btn">Create Class</button>
         </form>
@@ -244,11 +223,11 @@
       </div>
     </section>
 
+    <!-- FEES -->
     <section class="page" id="fees">
-
       <div class="panel">
         <h2>Configure School Fees</h2>
-        <p class="description">Set the fees payable by students in each class, session and term.</p>
+        <p class="description">Set fees payable by students in each class, session and term.</p>
 
         <form id="feeConfigForm">
           <label>Class</label>
@@ -332,17 +311,13 @@
           </table>
         </div>
       </div>
-
     </section>
 
-    <!-- SCHOOL REPORTS -->
+    <!-- REPORTS -->
     <section class="page" id="reports">
-
       <div class="panel">
         <h2>School Reports Centre</h2>
-        <p class="description">
-          View and manage important academic and administrative reports.
-        </p>
+        <p class="description">View important academic and administrative reports.</p>
       </div>
 
       <div class="stats-grid">
@@ -350,12 +325,10 @@
           <span>Student Records</span>
           <strong id="reportStudentCount">0</strong>
         </div>
-
         <div class="stat-card">
           <span>Confirmed Payments</span>
           <strong id="reportPaymentCount">0</strong>
         </div>
-
         <div class="stat-card">
           <span>Registered Teachers</span>
           <strong id="reportTeacherCount">0</strong>
@@ -364,7 +337,6 @@
 
       <div class="panel">
         <h2>Available Reports</h2>
-
         <div class="quick-actions">
           <button class="action-btn" type="button" data-report="students">Student Report</button>
           <button class="action-btn" type="button" data-report="payments">Fee Collection Report</button>
@@ -380,9 +352,9 @@
           <p class="empty">Select a report above to view its details.</p>
         </div>
       </div>
-
     </section>
 
+    <!-- ANNOUNCEMENTS -->
     <section class="page" id="announcements">
       <div class="panel">
         <h2>Publish Announcement</h2>
@@ -405,82 +377,56 @@
       </div>
     </section>
 
-<!-- PARENT ACCOUNT MANAGEMENT -->
-<section class="page" id="parents">
+    <!-- PARENTS -->
+    <section class="page" id="parents">
+      <div class="panel">
+        <h2>Register Parent Account</h2>
+        <form id="parentForm">
+          <label>Parent Full Name</label>
+          <input type="text" id="parentName" placeholder="Enter parent's full name" required>
 
-  <div class="panel">
-    <h2>Register Parent Account</h2>
+          <label>Email Address</label>
+          <input type="email" id="parentEmail" placeholder="Enter parent's email" required>
 
-    <form id="parentForm">
+          <label>Login Password</label>
+          <input type="password" id="parentPassword" placeholder="Create login password" minlength="6" required>
 
-      <label>Parent Full Name</label>
-      <input
-        type="text"
-        id="parentName"
-        placeholder="Enter parent's full name"
-        required
-      >
+          <label>Select Student</label>
+          <select id="parentStudent" required>
+            <option value="">Select student</option>
+          </select>
 
-      <label>Email Address</label>
-      <input
-        type="email"
-        id="parentEmail"
-        placeholder="Enter parent's email"
-        required
-      >
+          <button type="submit" class="primary-btn">Register Parent</button>
+        </form>
+      </div>
 
-      <label>Login Password</label>
-      <input
-        type="password"
-        id="parentPassword"
-        placeholder="Create login password"
-        minlength="6"
-        required
-      >
+      <div class="panel">
+        <h2>Registered Parent Accounts</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parent Name</th>
+                <th>Email</th>
+                <th>Student</th>
+                <th>Admission Number</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="parentTable">
+              <tr><td colspan="5" class="empty">No parent accounts registered.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
-      <label>Select Student</label>
-      <select id="parentStudent" required>
-        <option value="">Select student</option>
-      </select>
-
-      <button type="submit" class="primary-btn">
-        Register Parent
-      </button>
-
-    </form>
-  </div>
-
-  <div class="panel">
-    <h2>Registered Parent Accounts</h2>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Parent Name</th>
-            <th>Email</th>
-            <th>Student</th>
-            <th>Admission Number</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-
-        <tbody id="parentTable">
-          <tr>
-            <td colspan="5" class="empty">
-              No parent accounts registered.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-</section>  </main>
+  </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="admin.js"></script>
 </body>
-</html>
+                           </html>
+        
