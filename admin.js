@@ -1,70 +1,33 @@
 
-// ==========================================
-// EDUCONNECT ADMIN DASHBOARD
-// COMPLETE admin.js - WITH PARENT ACCOUNTS
-// ==========================================
-
 "use strict";
 
+// ==========================================
+// EDUCONNECT - SUPABASE ADMIN DASHBOARD
+// ==========================================
+
 const storageKey = "educonnect_admin_data";
-const teacherStorageKey = "educonnect_teacher_data";
-const paymentStorageKey = "educonnect_payment_records";
 
-// ------------------------------------------
-// DATA STORAGE
-// ------------------------------------------
+let schoolId = null;
+let currentAdmin = null;
+let data = {
+  students: [],
+  teachers: [],
+  classes: [],
+  fees: [],
+  announcements: [],
+  parents: [],
+  bankDetails: {},
+  subjects: [],
+  payments: [],
+  attendance: [],
+  results: []
+};
 
-function loadData() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey)) || {};
+let loadingDashboard = false;
 
-    return {
-      students: Array.isArray(saved.students) ? saved.students : [],
-      teachers: Array.isArray(saved.teachers) ? saved.teachers : [],
-      classes: Array.isArray(saved.classes) ? saved.classes : [],
-      fees: Array.isArray(saved.fees) ? saved.fees : [],
-      announcements: Array.isArray(saved.announcements) ? saved.announcements : [],
-      parents: Array.isArray(saved.parents) ? saved.parents : [],
-      bankDetails: saved.bankDetails || {}
-    };
-  } catch (error) {
-    return {
-      students: [],
-      teachers: [],
-      classes: [],
-      fees: [],
-      announcements: [],
-      parents: [],
-      bankDetails: {}
-    };
-  }
-}
-
-let data = loadData();
-
-function saveData() {
-  localStorage.setItem(storageKey, JSON.stringify(data));
-}
-
-function loadTeacherData() {
-  try {
-    return JSON.parse(localStorage.getItem(teacherStorageKey)) || {
-      results: [],
-      attendance: []
-    };
-  } catch (error) {
-    return { results: [], attendance: [] };
-  }
-}
-
-function loadPayments() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(paymentStorageKey));
-    return Array.isArray(saved) ? saved : [];
-  } catch (error) {
-    return [];
-  }
-}
+// ==========================================
+// GENERAL HELPERS
+// ==========================================
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, function(character) {
@@ -83,12 +46,206 @@ function money(value) {
 }
 
 function emptyRow(columns, message) {
-  return `<tr><td colspan="${columns}" class="empty">${message}</td></tr>`;
+  return `<tr><td colspan="${columns}" class="empty">${escapeHTML(message)}</td></tr>`;
 }
 
-// ------------------------------------------
+function showMessage(message) {
+  alert(message);
+}
+
+function getElement(id) {
+  return document.getElementById(id);
+}
+
+function getClassByName(name) {
+  return data.classes.find(function(item) {
+    return String(item.name).toLowerCase() === String(name).toLowerCase();
+  });
+}
+
+function getTeacherByCode(code) {
+  return data.teachers.find(function(item) {
+    return String(item.teacher_code).toLowerCase() === String(code).toLowerCase();
+  });
+}
+
+function getStudentByRegistration(number) {
+  return data.students.find(function(item) {
+    return item.registration_number === number;
+  });
+}
+
+function checkSupabase() {
+  if (typeof supabaseClient === "undefined") {
+    showMessage("Supabase connection is missing. Check supabase-config.js.");
+    return false;
+  }
+
+  return true;
+}
+
+// ==========================================
+// ADMINISTRATOR AUTHENTICATION
+// ==========================================
+
+async function verifyAdministrator() {
+  if (!checkSupabase()) return false;
+
+  const savedSession = sessionStorage.getItem("educonnect_logged_in_admin");
+
+  if (!savedSession) {
+    window.location.replace("index.html");
+    return false;
+  }
+
+  const { data: authData, error: authError } =
+    await supabaseClient.auth.getUser();
+
+  if (authError || !authData.user) {
+    sessionStorage.removeItem("educonnect_logged_in_admin");
+    window.location.replace("index.html");
+    return false;
+  }
+
+  const user = authData.user;
+
+  const { data: membership, error: membershipError } =
+    await supabaseClient
+      .from("school_members")
+      .select("school_id, user_id, role")
+      .eq("user_id", user.id)
+      .eq("role", "administrator")
+      .maybeSingle();
+
+  if (membershipError || !membership) {
+    showMessage("Administrator membership could not be verified. Please sign in again.");
+    await supabaseClient.auth.signOut();
+    sessionStorage.removeItem("educonnect_logged_in_admin");
+    window.location.replace("index.html");
+    return false;
+  }
+
+  schoolId = membership.school_id;
+  currentAdmin = user;
+
+  const { data: school, error: schoolError } =
+    await supabaseClient
+      .from("schools")
+      .select("id, name, school_code")
+      .eq("id", schoolId)
+      .maybeSingle();
+
+  if (schoolError || !school) {
+    showMessage("Your school information could not be loaded.");
+    return false;
+  }
+
+  const sessionInfo = {
+    user_id: user.id,
+    school_id: school.id,
+    school_code: school.school_code,
+    role: "administrator"
+  };
+
+  sessionStorage.setItem(
+    "educonnect_logged_in_admin",
+    JSON.stringify(sessionInfo)
+  );
+
+  const title = getElement("pageTitle");
+  if (title) title.textContent = school.name + " - Overview";
+
+  return true;
+}
+
+// ==========================================
+// LOAD SCHOOL RECORDS FROM SUPABASE
+// ==========================================
+
+async function loadData() {
+  const requests = await Promise.all([
+    supabaseClient.from("students")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("teachers")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("classes")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("fee_configurations")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("announcements")
+      .select("*").eq("school_id", schoolId)
+      .order("created_at", { ascending: false }),
+
+    supabaseClient.from("parents")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("subjects")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("payments")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("attendance")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("results")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("bank_accounts")
+      .select("*").eq("school_id", schoolId)
+  ]);
+
+  const names = [
+    "students",
+    "teachers",
+    "classes",
+    "fees",
+    "announcements",
+    "parents",
+    "subjects",
+    "payments",
+    "attendance",
+    "results",
+    "bankAccounts"
+  ];
+
+  for (let i = 0; i < requests.length; i++) {
+    if (requests[i].error) {
+      console.error("Supabase loading error:", names[i], requests[i].error);
+      throw new Error(
+        "Could not load " + names[i] + ": " + requests[i].error.message
+      );
+    }
+  }
+
+  data.students = requests[0].data || [];
+  data.teachers = requests[1].data || [];
+  data.classes = requests[2].data || [];
+  data.fees = requests[3].data || [];
+  data.announcements = requests[4].data || [];
+  data.parents = requests[5].data || [];
+  data.subjects = requests[6].data || [];
+  data.payments = requests[7].data || [];
+  data.attendance = requests[8].data || [];
+  data.results = requests[9].data || [];
+
+  const bank = (requests[10].data || [])[0];
+
+  data.bankDetails = bank ? {
+    id: bank.id,
+    bankName: bank.bank_name,
+    accountName: bank.account_name,
+    accountNumber: bank.account_number
+  } : {};
+}
+
+// ==========================================
 // NAVIGATION
-// ------------------------------------------
+// ==========================================
 
 function showPage(pageId) {
   document.querySelectorAll(".page").forEach(function(page) {
@@ -96,7 +253,7 @@ function showPage(pageId) {
     page.style.display = "none";
   });
 
-  const page = document.getElementById(pageId);
+  const page = getElement(pageId);
 
   if (page) {
     page.classList.add("active");
@@ -118,7 +275,7 @@ function showPage(pageId) {
     parents: "Parent Accounts"
   };
 
-  const title = document.getElementById("pageTitle");
+  const title = getElement("pageTitle");
   if (title) title.textContent = titles[pageId] || "Dashboard";
 
   if (pageId === "fees") renderFeeClassOptions();
@@ -137,16 +294,18 @@ document.querySelectorAll("[data-go]").forEach(function(button) {
   });
 });
 
-// ------------------------------------------
+// ==========================================
 // STUDENT REGISTRATION
-// ------------------------------------------
+// ==========================================
 
 function generateAdmissionNumber() {
   const year = new Date().getFullYear();
   let highest = 0;
 
   data.students.forEach(function(student) {
-    const match = String(student.registrationNumber || "").match(/EDU\/\d{4}\/(\d+)/);
+    const match = String(student.registration_number || "")
+      .match(/EDU\/\d{4}\/(\d+)/);
+
     if (match) highest = Math.max(highest, Number(match[1]));
   });
 
@@ -154,7 +313,7 @@ function generateAdmissionNumber() {
 }
 
 function updateAdmissionNumber() {
-  const field = document.getElementById("admissionNumber");
+  const field = getElement("admissionNumber");
 
   if (field) {
     field.value = generateAdmissionNumber();
@@ -162,39 +321,55 @@ function updateAdmissionNumber() {
   }
 }
 
-const studentForm = document.getElementById("studentForm");
+const studentForm = getElement("studentForm");
 
 if (studentForm) {
-  studentForm.addEventListener("submit", function(event) {
+  studentForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const name = document.getElementById("studentName").value.trim();
-    const className = document.getElementById("studentClass").value.trim();
+    const name = getElement("studentName").value.trim();
+    const className = getElement("studentClass").value.trim();
 
     if (!name || !className) {
-      alert("Please enter the student's name and class.");
+      showMessage("Enter the student's name and class.");
+      return;
+    }
+
+    const selectedClass = getClassByName(className);
+
+    if (!selectedClass) {
+      showMessage("This class does not exist yet. Create the class first.");
       return;
     }
 
     const registrationNumber = generateAdmissionNumber();
 
-    data.students.push({
-      name: name,
-      registrationNumber: registrationNumber,
-      className: className
-    });
+    const { error } = await supabaseClient
+      .from("students")
+      .insert({
+        school_id: schoolId,
+        name: name,
+        registration_number: registrationNumber,
+        class_id: selectedClass.id
+      });
 
-    saveData();
+    if (error) {
+      showMessage("Student registration failed: " + error.message);
+      return;
+    }
+
     studentForm.reset();
-    updateAdmissionNumber();
-    renderAll();
+    await refreshDashboard();
 
-    alert("Student registered successfully.\nAdmission Number: " + registrationNumber);
+    showMessage(
+      "Student registered successfully.\nAdmission Number: " +
+      registrationNumber
+    );
   });
 }
 
 function renderStudents() {
-  const table = document.getElementById("studentTable");
+  const table = getElement("studentTable");
   if (!table) return;
 
   if (!data.students.length) {
@@ -202,31 +377,39 @@ function renderStudents() {
     return;
   }
 
-  table.innerHTML = data.students.map(function(student, index) {
+  table.innerHTML = data.students.map(function(student) {
+    const classItem = data.classes.find(function(item) {
+      return item.id === student.class_id;
+    });
+
     return `
       <tr>
         <td>${escapeHTML(student.name)}</td>
-        <td>${escapeHTML(student.registrationNumber)}</td>
-        <td>${escapeHTML(student.className)}</td>
-        <td><button type="button" class="record-btn" data-delete-student="${index}">Delete</button></td>
+        <td>${escapeHTML(student.registration_number)}</td>
+        <td>${escapeHTML(classItem ? classItem.name : "Unassigned")}</td>
+        <td>
+          <button type="button" class="record-btn"
+            data-delete-student="${escapeHTML(student.id)}">
+            Delete
+          </button>
+        </td>
       </tr>
     `;
   }).join("");
 }
 
-// ------------------------------------------
-// TEACHER REGISTRATION
-// ------------------------------------------
+// ==========================================
+// TEACHER REGISTRATION AND ASSIGNMENTS
+// ==========================================
 
-const teacherForm = document.getElementById("teacherForm");
+const teacherForm = getElement("teacherForm");
 
 if (teacherForm) {
-  teacherForm.addEventListener("submit", function(event) {
+  teacherForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const name = document.getElementById("teacherName").value.trim();
-    const id = document.getElementById("teacherId").value.trim();
-    const password = document.getElementById("teacherPassword").value;
+    const name = getElement("teacherName").value.trim();
+    const code = getElement("teacherId").value.trim();
 
     const subjects = Array.from(
       document.querySelectorAll('input[name="teacherSubject"]:checked')
@@ -236,43 +419,101 @@ if (teacherForm) {
       document.querySelectorAll('input[name="teacherClass"]:checked')
     ).map(input => input.value);
 
-    if (!name || !id || !password) {
-      alert("Please complete all teacher details.");
+    if (!name || !code) {
+      showMessage("Enter the teacher's name and Teacher ID.");
       return;
     }
 
-    if (subjects.length === 0 || classes.length === 0) {
-      alert("Select at least one subject and one class.");
+    if (!subjects.length || !classes.length) {
+      showMessage("Select at least one subject and one class.");
       return;
     }
 
     const duplicate = data.teachers.some(function(teacher) {
-      return String(teacher.id).toLowerCase() === id.toLowerCase();
+      return String(teacher.teacher_code).toLowerCase() === code.toLowerCase();
     });
 
     if (duplicate) {
-      alert("This Teacher ID already exists.");
+      showMessage("This Teacher ID already exists.");
       return;
     }
 
-    data.teachers.push({
-      name: name,
-      id: id,
-      password: password,
-      subjects: subjects,
-      classes: classes
+    const subjectRecords = subjects.map(function(subjectName) {
+      return data.subjects.find(function(subject) {
+        return subject.name.toLowerCase() === subjectName.toLowerCase();
+      });
     });
 
-    saveData();
-    teacherForm.reset();
-    renderAll();
+    if (subjectRecords.some(item => !item)) {
+      showMessage(
+        "One or more selected subjects do not exist in this school's Subjects table. " +
+        "Please add those subjects in Supabase first."
+      );
+      return;
+    }
 
-    alert("Teacher registered successfully.");
+    const classRecords = classes.map(getClassByName);
+
+    if (classRecords.some(item => !item)) {
+      showMessage("One or more selected classes do not exist. Create them first.");
+      return;
+    }
+
+    const { data: newTeacher, error } = await supabaseClient
+      .from("teachers")
+      .insert({
+        school_id: schoolId,
+        teacher_code: code,
+        name: name,
+        user_id: null
+      })
+      .select()
+      .single();
+
+    if (error) {
+      showMessage("Teacher registration failed: " + error.message);
+      return;
+    }
+
+    const assignments = [];
+
+    classRecords.forEach(function(classItem) {
+      subjectRecords.forEach(function(subjectItem) {
+        assignments.push({
+          school_id: schoolId,
+          teacher_id: newTeacher.id,
+          class_id: classItem.id,
+          subject_id: subjectItem.id
+        });
+      });
+    });
+
+    const { error: assignmentError } = await supabaseClient
+      .from("teacher_assignments")
+      .insert(assignments);
+
+    if (assignmentError) {
+      showMessage(
+        "Teacher was saved, but the class/subject assignments failed: " +
+        assignmentError.message
+      );
+      await refreshDashboard();
+      return;
+    }
+
+    teacherForm.reset();
+    await refreshDashboard();
+
+    showMessage(
+      "Teacher record and assignments saved successfully.\n\n" +
+      "The Teacher ID is " + code +
+      ". A separate secure process is still needed to activate the teacher's login account."
+    );
   });
 }
 
 function renderTeachers() {
-  const table = document.getElementById("teacherTable");
+  const table = getElement("teacherTable");
   if (!table) return;
 
   if (!data.teachers.length) {
@@ -280,57 +521,91 @@ function renderTeachers() {
     return;
   }
 
-  table.innerHTML = data.teachers.map(function(teacher, index) {
+  table.innerHTML = data.teachers.map(function(teacher) {
+    const assignments = data._assignments
+      ? data._assignments.filter(item => item.teacher_id === teacher.id)
+      : [];
+
+    const subjectNames = [...new Set(assignments.map(function(item) {
+      const subject = data.subjects.find(s => s.id === item.subject_id);
+      return subject ? subject.name : "";
+    }).filter(Boolean))];
+
+    const classNames = [...new Set(assignments.map(function(item) {
+      const classItem = data.classes.find(c => c.id === item.class_id);
+      return classItem ? classItem.name : "";
+    }).filter(Boolean))];
+
     return `
       <tr>
         <td>${escapeHTML(teacher.name)}</td>
-        <td>${escapeHTML(teacher.id)}</td>
-        <td>${escapeHTML((teacher.subjects || []).join(", "))}</td>
-        <td>${escapeHTML((teacher.classes || []).join(", "))}</td>
-        <td><button type="button" class="record-btn" data-delete-teacher="${index}">Delete</button></td>
+        <td>${escapeHTML(teacher.teacher_code)}</td>
+        <td>${escapeHTML(subjectNames.join(", "))}</td>
+        <td>${escapeHTML(classNames.join(", "))}</td>
+        <td>
+          <button type="button" class="record-btn"
+            data-delete-teacher="${escapeHTML(teacher.id)}">
+            Delete
+          </button>
+        </td>
       </tr>
     `;
   }).join("");
 }
 
-// ------------------------------------------
+// ==========================================
 // CLASS MANAGEMENT
-// ------------------------------------------
+// ==========================================
 
-const classForm = document.getElementById("classForm");
+const classForm = getElement("classForm");
 
 if (classForm) {
-  classForm.addEventListener("submit", function(event) {
+  classForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const name = document.getElementById("className").value.trim();
-    const teacher = document.getElementById("classTeacher").value.trim();
+    const name = getElement("className").value.trim();
+    const teacherCode = getElement("classTeacher").value.trim();
 
-    if (!name || !teacher) {
-      alert("Please enter the class name and class teacher.");
+    if (!name || !teacherCode) {
+      showMessage("Enter the class name and class teacher's Teacher ID.");
       return;
     }
 
-    const duplicate = data.classes.some(function(item) {
-      return item.name.toLowerCase() === name.toLowerCase();
-    });
-
-    if (duplicate) {
-      alert("This class already exists.");
+    if (data.classes.some(item =>
+      item.name.toLowerCase() === name.toLowerCase()
+    )) {
+      showMessage("This class already exists.");
       return;
     }
 
-    data.classes.push({ name: name, teacher: teacher });
-    saveData();
+    const teacher = getTeacherByCode(teacherCode);
+
+    if (!teacher) {
+      showMessage("That Teacher ID was not found. Register the teacher first.");
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from("classes")
+      .insert({
+        school_id: schoolId,
+        name: name,
+        class_teacher_id: teacher.id
+      });
+
+    if (error) {
+      showMessage("Class creation failed: " + error.message);
+      return;
+    }
+
     classForm.reset();
-    renderAll();
-
-    alert("Class created successfully.");
+    await refreshDashboard();
+    showMessage("Class created successfully.");
   });
 }
 
 function renderClasses() {
-  const table = document.getElementById("classTable");
+  const table = getElement("classTable");
   if (!table) return;
 
   if (!data.classes.length) {
@@ -338,89 +613,105 @@ function renderClasses() {
     return;
   }
 
-  table.innerHTML = data.classes.map(function(item, index) {
+  table.innerHTML = data.classes.map(function(item) {
+    const teacher = data.teachers.find(t => t.id === item.class_teacher_id);
+
     return `
       <tr>
         <td>${escapeHTML(item.name)}</td>
-        <td>${escapeHTML(item.teacher || item.classTeacher || "")}</td>
-        <td><button type="button" class="record-btn" data-delete-class="${index}">Delete</button></td>
+        <td>${escapeHTML(teacher ? teacher.name : "Not assigned")}</td>
+        <td>
+          <button type="button" class="record-btn"
+            data-delete-class="${escapeHTML(item.id)}">
+            Delete
+          </button>
+        </td>
       </tr>
     `;
   }).join("");
 }
 
-// ------------------------------------------
+// ==========================================
 // FEE CONFIGURATION
-// ------------------------------------------
+// ==========================================
 
 function renderFeeClassOptions() {
-  const select = document.getElementById("feeClass");
+  const select = getElement("feeClass");
   if (!select) return;
 
   const previous = select.value;
 
-  const names = [
-    ...data.classes.map(item => item.name),
-    ...data.students.map(item => item.className)
-  ];
-
-  const unique = [...new Set(names.filter(Boolean))];
-
   select.innerHTML = '<option value="">Select class</option>';
 
-  unique.forEach(function(name) {
+  data.classes.forEach(function(item) {
     const option = document.createElement("option");
-    option.value = name;
-    option.textContent = name;
+    option.value = item.name;
+    option.textContent = item.name;
     select.appendChild(option);
   });
 
-  if (unique.includes(previous)) select.value = previous;
+  if (data.classes.some(item => item.name === previous)) {
+    select.value = previous;
+  }
 }
 
-const feeConfigForm = document.getElementById("feeConfigForm");
+const feeConfigForm = getElement("feeConfigForm");
 
 if (feeConfigForm) {
-  feeConfigForm.addEventListener("submit", function(event) {
+  feeConfigForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const className = document.getElementById("feeClass").value;
-    const session = document.getElementById("feeSession").value.trim();
-    const term = document.getElementById("feeTerm").value;
-    const amount = Number(document.getElementById("classFeeAmount").value);
+    const className = getElement("feeClass").value;
+    const session = getElement("feeSession").value.trim();
+    const term = getElement("feeTerm").value;
+    const amount = Number(getElement("classFeeAmount").value);
 
-    if (!className || !session || !term || amount <= 0) {
-      alert("Please complete all fee details.");
+    const classItem = getClassByName(className);
+
+    if (!classItem || !session || !term || amount <= 0) {
+      showMessage("Complete all fee details and select a valid class.");
       return;
     }
 
     const existing = data.fees.find(function(fee) {
-      return fee.className === className &&
-        fee.session === session &&
+      return fee.class_id === classItem.id &&
+        fee.academic_session === session &&
         fee.term === term;
     });
 
+    let result;
+
     if (existing) {
-      existing.amount = amount;
+      result = await supabaseClient
+        .from("fee_configurations")
+        .update({ amount: amount })
+        .eq("id", existing.id)
+        .eq("school_id", schoolId);
     } else {
-      data.fees.push({
-        className: className,
-        session: session,
-        term: term,
-        amount: amount
-      });
+      result = await supabaseClient
+        .from("fee_configurations")
+        .insert({
+          school_id: schoolId,
+          class_id: classItem.id,
+          academic_session: session,
+          term: term,
+          amount: amount
+        });
     }
 
-    saveData();
-    feeConfigForm.reset();
-    renderAll();
+    if (result.error) {
+      showMessage("Fee configuration failed: " + result.error.message);
+      return;
+    }
 
-    alert("Fee configuration saved.");
+    feeConfigForm.reset();
+    await refreshDashboard();
+    showMessage("Fee configuration saved.");
   });
 }
 
 function renderFees() {
-  const table = document.getElementById("feeConfigTable");
+  const table = getElement("feeConfigTable");
   if (!table) return;
 
   if (!data.fees.length) {
@@ -428,137 +719,178 @@ function renderFees() {
     return;
   }
 
-  table.innerHTML = data.fees.map(function(fee, index) {
+  table.innerHTML = data.fees.map(function(fee) {
+    const classItem = data.classes.find(c => c.id === fee.class_id);
+
     return `
       <tr>
-        <td>${escapeHTML(fee.className)}</td>
-        <td>${escapeHTML(fee.session)}</td>
+        <td>${escapeHTML(classItem ? classItem.name : "Unknown class")}</td>
+        <td>${escapeHTML(fee.academic_session)}</td>
         <td>${escapeHTML(fee.term)}</td>
         <td>${money(fee.amount)}</td>
-        <td><button type="button" class="record-btn" data-delete-fee="${index}">Delete</button></td>
+        <td>
+          <button type="button" class="record-btn"
+            data-delete-fee="${escapeHTML(fee.id)}">
+            Delete
+          </button>
+        </td>
       </tr>
     `;
   }).join("");
 }
 
-// ------------------------------------------
+// ==========================================
 // BANK DETAILS
-// ------------------------------------------
+// ==========================================
 
-const bankDetailsForm = document.getElementById("bankDetailsForm");
+const bankDetailsForm = getElement("bankDetailsForm");
 
 if (bankDetailsForm) {
-  bankDetailsForm.addEventListener("submit", function(event) {
+  bankDetailsForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const accountNumber = document.getElementById("bankAccountNumber").value.trim();
+    const bankName = getElement("bankName").value.trim();
+    const accountName = getElement("bankAccountName").value.trim();
+    const accountNumber = getElement("bankAccountNumber").value.trim();
 
-    if (!/^\d{10}$/.test(accountNumber)) {
-      alert("Enter a valid 10-digit account number.");
+    if (!bankName || !accountName || !/^\d{10}$/.test(accountNumber)) {
+      showMessage("Enter the bank name, account name and a valid 10-digit account number.");
       return;
     }
 
-    data.bankDetails = {
-      bankName: document.getElementById("bankName").value.trim(),
-      accountName: document.getElementById("bankAccountName").value.trim(),
-      accountNumber: accountNumber
-    };
+    let result;
 
-    saveData();
+    if (data.bankDetails.id) {
+      result = await supabaseClient
+        .from("bank_accounts")
+        .update({
+          bank_name: bankName,
+          account_name: accountName,
+          account_number: accountNumber
+        })
+        .eq("id", data.bankDetails.id)
+        .eq("school_id", schoolId);
+    } else {
+      result = await supabaseClient
+        .from("bank_accounts")
+        .insert({
+          school_id: schoolId,
+          bank_name: bankName,
+          account_name: accountName,
+          account_number: accountNumber
+        });
+    }
 
-    localStorage.setItem(
-      "educonnect_bank_details",
-      JSON.stringify(data.bankDetails)
-    );
+    if (result.error) {
+      showMessage("Bank details could not be saved: " + result.error.message);
+      return;
+    }
 
-    alert("Bank details saved successfully.");
+    await refreshDashboard();
+    showMessage("Bank details saved successfully.");
   });
 }
 
 function renderBankDetails() {
   const bank = data.bankDetails || {};
 
-  const bankName = document.getElementById("bankName");
-  const accountName = document.getElementById("bankAccountName");
-  const accountNumber = document.getElementById("bankAccountNumber");
+  if (getElement("bankName")) {
+    getElement("bankName").value = bank.bankName || "";
+  }
 
-  if (bankName) bankName.value = bank.bankName || "";
-  if (accountName) accountName.value = bank.accountName || "";
-  if (accountNumber) accountNumber.value = bank.accountNumber || "";
+  if (getElement("bankAccountName")) {
+    getElement("bankAccountName").value = bank.accountName || "";
+  }
+
+  if (getElement("bankAccountNumber")) {
+    getElement("bankAccountNumber").value = bank.accountNumber || "";
+  }
 }
 
-// ------------------------------------------
+// ==========================================
 // PAYMENT RECORDS
-// ------------------------------------------
+// ==========================================
 
 function renderPayments() {
-  const table = document.getElementById("adminPaymentTable");
+  const table = getElement("adminPaymentTable");
   if (!table) return;
 
-  const payments = loadPayments();
-
-  if (!payments.length) {
+  if (!data.payments.length) {
     table.innerHTML = emptyRow(5, "No payment records yet.");
     return;
   }
 
-  table.innerHTML = payments.map(function(payment) {
+  table.innerHTML = data.payments.map(function(payment) {
+    const student = data.students.find(s => s.id === payment.student_id);
+
     return `
       <tr>
-        <td>${escapeHTML(payment.date || payment.paymentDate || "-")}</td>
-        <td>${escapeHTML(payment.registrationNumber || payment.studentRegNo || payment.studentId || "-")}</td>
+        <td>${escapeHTML(payment.created_at
+          ? new Date(payment.created_at).toLocaleDateString()
+          : "-")}</td>
+        <td>${escapeHTML(student ? student.registration_number : "-")}</td>
         <td>${money(payment.amount)}</td>
-        <td>${escapeHTML(payment.method || payment.paymentMethod || "-")}</td>
+        <td>${escapeHTML(payment.method || "-")}</td>
         <td>${escapeHTML(payment.status || "Pending")}</td>
       </tr>
     `;
   }).join("");
 }
 
-// ------------------------------------------
+// ==========================================
 // ANNOUNCEMENTS
-// ------------------------------------------
+// ==========================================
 
-const announcementForm = document.getElementById("announcementForm");
+const announcementForm = getElement("announcementForm");
 
 if (announcementForm) {
-  announcementForm.addEventListener("submit", function(event) {
+  announcementForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const title = document.getElementById("announcementTitle").value.trim();
-    const message = document.getElementById("announcementText").value.trim();
+    const title = getElement("announcementTitle").value.trim();
+    const message = getElement("announcementText").value.trim();
 
     if (!title || !message) {
-      alert("Enter an announcement title and message.");
+      showMessage("Enter an announcement title and message.");
       return;
     }
 
-    data.announcements.unshift({
-      title: title,
-      message: message,
-      date: new Date().toLocaleDateString()
-    });
+    const { error } = await supabaseClient
+      .from("announcements")
+      .insert({
+        school_id: schoolId,
+        title: title,
+        message: message
+      });
 
-    saveData();
+    if (error) {
+      showMessage("Announcement failed: " + error.message);
+      return;
+    }
+
     announcementForm.reset();
-    renderAll();
-
-    alert("Announcement published successfully.");
+    await refreshDashboard();
+    showMessage("Announcement published successfully.");
   });
 }
 
 function renderAnnouncements() {
-  const list = document.getElementById("announcementList");
-  const recent = document.getElementById("recentAnnouncements");
+  const list = getElement("announcementList");
+  const recent = getElement("recentAnnouncements");
 
-  const html = data.announcements.map(function(item, index) {
+  const html = data.announcements.map(function(item) {
     return `
       <div class="announcement-card">
         <h3>${escapeHTML(item.title)}</h3>
         <p>${escapeHTML(item.message)}</p>
-        <small>${escapeHTML(item.date || "")}</small>
+        <small>${escapeHTML(item.created_at
+          ? new Date(item.created_at).toLocaleDateString()
+          : "")}</small>
         <br>
-        <button type="button" class="record-btn" data-delete-announcement="${index}">Delete</button>
+        <button type="button" class="record-btn"
+          data-delete-announcement="${escapeHTML(item.id)}">
+          Delete
+        </button>
       </div>
     `;
   }).join("");
@@ -573,19 +905,20 @@ function renderAnnouncements() {
         <div class="announcement-card">
           <h3>${escapeHTML(item.title)}</h3>
           <p>${escapeHTML(item.message)}</p>
-          <small>${escapeHTML(item.date || "")}</small>
+          <small>${escapeHTML(item.created_at
+            ? new Date(item.created_at).toLocaleDateString()
+            : "")}</small>
         </div>
       `;
     }).join("") || '<p class="empty">No announcements yet.</p>';
   }
 }
 
-// ------------------------------------------
-// PARENT ACCOUNT MANAGEMENT
-// ------------------------------------------
-
-function renderParentStudentOptions() {
-  const select = document.getElementById("parentStudent");
+// ==========================================
+// PARENT ACCOUNTS AND STUDENT LINKING
+// ==========================================
+                                   function renderParentStudentOptions() {
+  const select = getElement("parentStudent");
   if (!select) return;
 
   const previous = select.value;
@@ -594,11 +927,9 @@ function renderParentStudentOptions() {
 
   data.students.forEach(function(student) {
     const option = document.createElement("option");
-
-    option.value = student.registrationNumber;
+    option.value = student.registration_number;
     option.textContent =
-      student.name + " (" + student.registrationNumber + ")";
-
+      student.name + " (" + student.registration_number + ")";
     select.appendChild(option);
   });
 
@@ -606,7 +937,7 @@ function renderParentStudentOptions() {
 }
 
 function renderParents() {
-  const table = document.getElementById("parentTable");
+  const table = getElement("parentTable");
   if (!table) return;
 
   if (!data.parents.length) {
@@ -614,23 +945,24 @@ function renderParents() {
     return;
   }
 
-  table.innerHTML = data.parents.map(function(parent, index) {
-    const student = data.students.find(function(item) {
-      return item.registrationNumber === parent.studentRegistrationNumber;
-    });
+  table.innerHTML = data.parents.map(function(parent) {
+    const link = data._parentLinks
+      ? data._parentLinks.find(item => item.parent_id === parent.id)
+      : null;
+
+    const student = link
+      ? data.students.find(item => item.id === link.student_id)
+      : null;
 
     return `
       <tr>
         <td>${escapeHTML(parent.name)}</td>
         <td>${escapeHTML(parent.email)}</td>
-        <td>${escapeHTML(student ? student.name : "Student not found")}</td>
-        <td>${escapeHTML(parent.studentRegistrationNumber)}</td>
+        <td>${escapeHTML(student ? student.name : "Not linked")}</td>
+        <td>${escapeHTML(student ? student.registration_number : "-")}</td>
         <td>
-          <button
-            type="button"
-            class="record-btn"
-            data-delete-parent="${index}"
-          >
+          <button type="button" class="record-btn"
+            data-delete-parent="${escapeHTML(parent.id)}">
             Delete
           </button>
         </td>
@@ -639,65 +971,86 @@ function renderParents() {
   }).join("");
 }
 
-const parentForm = document.getElementById("parentForm");
+const parentForm = getElement("parentForm");
 
 if (parentForm) {
-  parentForm.addEventListener("submit", function(event) {
+  parentForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const name = document.getElementById("parentName").value.trim();
-    const email = document.getElementById("parentEmail").value.trim().toLowerCase();
-    const password = document.getElementById("parentPassword").value;
-    const studentRegistrationNumber = document.getElementById("parentStudent").value;
+    const name = getElement("parentName").value.trim();
+    const email = getElement("parentEmail").value.trim().toLowerCase();
+    const studentRegistrationNumber = getElement("parentStudent").value;
 
-    if (!name || !email || !password || !studentRegistrationNumber) {
-      alert("Please complete all parent account details.");
+    if (!name || !email || !studentRegistrationNumber) {
+      showMessage("Complete the parent name, email and student details.");
       return;
     }
 
-    const studentExists = data.students.some(function(student) {
-      return student.registrationNumber === studentRegistrationNumber;
-    });
+    const student = getStudentByRegistration(studentRegistrationNumber);
 
-    if (!studentExists) {
-      alert("Please select a valid student.");
+    if (!student) {
+      showMessage("Please select a valid student.");
       return;
     }
 
-    const duplicate = data.parents.some(function(parent) {
-      return parent.email.toLowerCase() === email;
-    });
-
-    if (duplicate) {
-      alert("A parent account with this email already exists.");
+    if (data.parents.some(parent =>
+      parent.email.toLowerCase() === email
+    )) {
+      showMessage("A parent with this email already exists.");
       return;
     }
 
-    data.parents.push({
-      name: name,
-      email: email,
-      password: password,
-      studentRegistrationNumber: studentRegistrationNumber
-    });
+    const { data: newParent, error } = await supabaseClient
+      .from("parents")
+      .insert({
+        school_id: schoolId,
+        name: name,
+        email: email,
+        user_id: null
+      })
+      .select()
+      .single();
 
-    saveData();
+    if (error) {
+      showMessage("Parent record could not be saved: " + error.message);
+      return;
+    }
+
+    const { error: linkError } = await supabaseClient
+      .from("student_parents")
+      .insert({
+        school_id: schoolId,
+        parent_id: newParent.id,
+        student_id: student.id
+      });
+
+    if (linkError) {
+      showMessage(
+        "Parent record was saved, but linking the student failed: " +
+        linkError.message
+      );
+      await refreshDashboard();
+      return;
+    }
+
     parentForm.reset();
-    renderParents();
+    await refreshDashboard();
 
-    alert("Parent account registered successfully.");
+    showMessage(
+      "Parent record and student link saved successfully.\n\n" +
+      "A separate secure process is still needed to activate the parent's login account."
+    );
   });
 }
 
-// ------------------------------------------
+// ==========================================
 // DASHBOARD COUNTS
-// ------------------------------------------
-
+// ==========================================
 function renderCounts() {
-  const payments = loadPayments();
-
-  const confirmed = payments.filter(function(payment) {
-    const status = String(payment.status || "").toLowerCase();
-    return ["confirmed", "verified", "paid"].includes(status);
+  const confirmed = data.payments.filter(function(payment) {
+    return ["confirmed", "verified", "paid"].includes(
+      String(payment.status || "").toLowerCase()
+    );
   });
 
   const counts = {
@@ -711,14 +1064,14 @@ function renderCounts() {
   };
 
   Object.keys(counts).forEach(function(id) {
-    const element = document.getElementById(id);
+    const element = getElement(id);
     if (element) element.textContent = counts[id];
   });
 }
 
-// ------------------------------------------
+// ==========================================
 // REPORT GENERATORS
-// ------------------------------------------
+// ==========================================
 
 function generateStudentReport() {
   if (!data.students.length) return "<p>No student records available.</p>";
@@ -730,11 +1083,15 @@ function generateStudentReport() {
       <thead><tr><th>Name</th><th>Admission Number</th><th>Class</th></tr></thead>
       <tbody>
         ${data.students.map(function(student) {
-          return `<tr>
-            <td>${escapeHTML(student.name)}</td>
-<td>${escapeHTML(student.registrationNumber)}</td>
-            <td>${escapeHTML(student.className)}</td>
-          </tr>`;
+          const classItem = data.classes.find(c => c.id === student.class_id);
+
+          return `
+            <tr>
+              <td>${escapeHTML(student.name)}</td>
+              <td>${escapeHTML(student.registration_number)}</td>
+              <td>${escapeHTML(classItem ? classItem.name : "-")}</td>
+            </tr>
+          `;
         }).join("")}
       </tbody>
     </table>
@@ -742,27 +1099,31 @@ function generateStudentReport() {
 }
 
 function generatePaymentReport() {
-  const payments = loadPayments();
+  if (!data.payments.length) return "<p>No payment records available.</p>";
 
-  if (!payments.length) return "<p>No payment records available.</p>";
-const total = payments.reduce(function(sum, payment) {
+  const total = data.payments.reduce(function(sum, payment) {
     return sum + Number(payment.amount || 0);
   }, 0);
 
   return `
     <h3>Fee Collection Report</h3>
-    <p>Total Payment Records: ${payments.length}</p>
+    <p>Total Payment Records: ${data.payments.length}</p>
     <p>Total Amount Recorded: ${money(total)}</p>
     <table>
       <thead><tr><th>Student</th><th>Amount</th><th>Status</th></tr></thead>
       <tbody>
-        ${payments.map(function(payment) {
-          return `<tr>
-            <td>${escapeHTML(payment.registrationNumber || payment.studentRegNo || payment.studentId || "-")}</td>
-            <td>${money(payment.amount)}</td>
-            <td>${escapeHTML(payment.status || "Pending")}</td>
-          </tr>`;
-        }).join("")} </tbody>
+        ${data.payments.map(function(payment) {
+          const student = data.students.find(s => s.id === payment.student_id);
+
+          return `
+            <tr>
+              <td>${escapeHTML(student ? student.registration_number : "-")}</td>
+              <td>${money(payment.amount)}</td>
+              <td>${escapeHTML(payment.status || "Pending")}</td>
+            </tr>
+          `;
+        }).join("")}
+      </tbody>
     </table>
   `;
 }
@@ -777,11 +1138,27 @@ function generateTeacherReport() {
       <thead><tr><th>Name</th><th>Teacher ID</th><th>Subjects</th><th>Classes</th></tr></thead>
       <tbody>
         ${data.teachers.map(function(teacher) {
-          return `<tr>
-            <td>${escapeHTML(teacher.name)}</td> <td>${escapeHTML(teacher.id)}</td>
-            <td>${escapeHTML((teacher.subjects || []).join(", "))}</td>
-            <td>${escapeHTML((teacher.classes || []).join(", "))}</td>
-          </tr>`;
+          const assignments = (data._assignments || [])
+            .filter(a => a.teacher_id === teacher.id);
+
+          const subjects = [...new Set(assignments.map(function(a) {
+            const item = data.subjects.find(s => s.id === a.subject_id);
+            return item ? item.name : "";
+          }).filter(Boolean))];
+
+          const classes = [...new Set(assignments.map(function(a) {
+            const item = data.classes.find(c => c.id === a.class_id);
+            return item ? item.name : "";
+          }).filter(Boolean))];
+
+          return `
+            <tr>
+              <td>${escapeHTML(teacher.name)}</td>
+              <td>${escapeHTML(teacher.teacher_code)}</td>
+              <td>${escapeHTML(subjects.join(", "))}</td>
+              <td>${escapeHTML(classes.join(", "))}</td>
+            </tr>
+          `;
         }).join("")}
       </tbody>
     </table>
@@ -789,60 +1166,67 @@ function generateTeacherReport() {
 }
 
 function generateAttendanceReport() {
-  const teacherData = loadTeacherData();
-  const records = Array.isArray(teacherData.attendance) ? teacherData.attendance : [];
-
-  if (!records.length) return "<p>No attendance records available.</p>";
-return `
-    <h3>Attendance Report</h3>
-    <p>Total Attendance Records: ${records.length}</p>
-    <table>
-      <thead><tr><th>Student</th><th>Class</th><th>Date</th><th>Status</th></tr></thead>
-      <tbody>
-        ${records.map(function(record) {
-          return `<tr>
-            <td>${escapeHTML(record.studentName || record.name || record.registrationNumber || "-")}</td>
-            <td>${escapeHTML(record.className || "-")}</td>
-            <td>${escapeHTML(record.date || "-")}</td>
-            <td>${escapeHTML(record.status || "-")}</td>
-          </tr>`;
-        }).join("")}
-      </tbody>
-    </table>`;
-}
-
-function generateAcademicReport() {
-  const teacherData = loadTeacherData();
-  const results = Array.isArray(teacherData.results) ? teacherData.results : [];
-
-  if (!results.length) return "<p>No academic results available.</p>";
+  if (!data.attendance.length) return "<p>No attendance records available.</p>";
 
   return `
-    <h3>Academic Performance Report</h3>
-    <p>Total Result Records: ${results.length}</p>
+    <h3>Attendance Report</h3>
+    <p>Total Attendance Records: ${data.attendance.length}</p>
     <table>
-      <thead><tr><th>Student</th><th>Subject</th><th>Score</th><th>Class</th></tr></thead>
+      <thead><tr><th>Student</th><th>Date</th><th>Status</th></tr></thead>
       <tbody>
-        ${results.map(function(result) {
-          return `<tr>
-            <td>${escapeHTML(result.studentName || result.name || result.registrationNumber || "-")}</td>
-            <td>${escapeHTML(result.subject || "-")}</td>
-            <td>${escapeHTML(result.score ?? result.total ?? "-")}</td> <td>${escapeHTML(result.className || "-")}</td>
-          </tr>`;
+        ${data.attendance.map(function(record) {
+          const student = data.students.find(s => s.id === record.student_id);
+
+          return `
+            <tr>
+              <td>${escapeHTML(student ? student.name : "-")}</td>
+              <td>${escapeHTML(record.attendance_date || "-")}</td>
+              <td>${escapeHTML(record.status || "-")}</td>
+            </tr>
+          `;
         }).join("")}
       </tbody>
     </table>
   `;
 }
 
-// ------------------------------------------
-// REPORT BUTTONS
-// ------------------------------------------
+function generateAcademicReport() {
+  if (!data.results.length) return "<p>No academic results available.</p>";
 
+  return `
+    <h3>Academic Performance Report</h3>
+    <p>Total Result Records: ${data.results.length}</p>
+    <table>
+      <thead><tr><th>Student</th><th>Subject</th><th>Score</th><th>Class</th></tr></thead>
+      <tbody>
+        ${data.results.map(function(result) {
+          const student = data.students.find(s => s.id === result.student_id);
+          const subject = data.subjects.find(s => s.id === result.subject_id);
+          const classItem = data.classes.find(c => c.id === result.class_id);
+
+          return `
+            <tr>
+              <td>${escapeHTML(student ? student.name : "-")}</td>
+              <td>${escapeHTML(subject ? subject.name : "-")}</td>
+              <td>${escapeHTML(result.total ?? "-")}</td>
+              <td>${escapeHTML(classItem ? classItem.name : "-")}</td>
+            </tr>
+          `;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+// ==========================================
+// REPORT BUTTONS AND PRINTING
+// ==========================================
 document.querySelectorAll("[data-report]").forEach(function(button) {
   button.addEventListener("click", function() {
-    const output = document.getElementById("reportOutput");
-    if (!output) return;const reports = {
+    const output = getElement("reportOutput");
+    if (!output) return;
+
+    const reports = {
       students: generateStudentReport,
       payments: generatePaymentReport,
       teachers: generateTeacherReport,
@@ -856,13 +1240,14 @@ document.querySelectorAll("[data-report]").forEach(function(button) {
     output.innerHTML = reportFunction() +
       '<br><button type="button" class="record-btn" id="printReportBtn">Print Report</button>';
 
-    const printButton = document.getElementById("printReportBtn");
+    const printButton = getElement("printReportBtn");
 
     if (printButton) {
       printButton.addEventListener("click", function() {
-        const content = output.innerHTML;
-        const printWindow = window.open("", "_blank");if (!printWindow) {
-          alert("Please allow pop-ups to print this report.");
+        const printWindow = window.open("", "_blank");
+
+        if (!printWindow) {
+          showMessage("Please allow pop-ups to print this report.");
           return;
         }
 
@@ -874,12 +1259,13 @@ document.querySelectorAll("[data-report]").forEach(function(button) {
               body { font-family: Arial, sans-serif; padding: 20px; }
               table { width: 100%; border-collapse: collapse; }
               th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
-              h3 { margin-bottom: 10px; }
             </style>
           </head>
-          <body>${content}</body>
+          <body>${output.innerHTML}</body>
           </html>
-        `);printWindow.document.close();
+        `);
+
+        printWindow.document.close();
         printWindow.focus();
         printWindow.print();
       });
@@ -887,84 +1273,124 @@ document.querySelectorAll("[data-report]").forEach(function(button) {
   });
 });
 
-// ------------------------------------------
+// ==========================================
 // DELETE RECORDS
-// ------------------------------------------
-
-document.addEventListener("click", function(event) {
+// ==========================================
+document.addEventListener("click", async function(event) {
   const target = event.target.closest("button");
   if (!target) return;
-if (target.dataset.deleteStudent !== undefined) {
-    const index = Number(target.dataset.deleteStudent);
 
-    if (confirm("Delete this student record?")) {
-      data.students.splice(index, 1);
-      saveData();
-      renderAll();
-      updateAdmissionNumber();
+  const actions = [
+    ["deleteStudent", "students", "student"],
+    ["deleteTeacher", "teachers", "teacher"],
+    ["deleteClass", "classes", "class"],
+    ["deleteFee", "fee_configurations", "fee"],
+    ["deleteParent", "parents", "parent"],
+    ["deleteAnnouncement", "announcements", "announcement"]
+  ];
+
+  for (const action of actions) {
+    const key = action[0];
+
+    if (target.dataset[key] === undefined) continue;
+
+    const id = target.dataset[key];
+
+    if (!confirm("Delete this " + action[2] + " record?")) return;
+
+    const { error } = await supabaseClient
+      .from(action[1])
+      .delete()
+      .eq("id", id)
+      .eq("school_id", schoolId);
+
+    if (error) {
+      showMessage(
+        "This record could not be deleted. It may be linked to other records.\n\n" +
+        error.message
+      );
+      return;
     }
-  }
 
-  if (target.dataset.deleteTeacher !== undefined) {
-    const index = Number(target.dataset.deleteTeacher);
-
-    if (confirm("Delete this teacher record?")) {
-      data.teachers.splice(index, 1);
-      saveData();
-      renderAll();
-    }}
-
-  if (target.dataset.deleteClass !== undefined) {
-    const index = Number(target.dataset.deleteClass);
-
-    if (confirm("Delete this class record?")) {
-      data.classes.splice(index, 1);
-      saveData();
-      renderAll();
-    }
-  }
-
-  if (target.dataset.deleteFee !== undefined) {
-    const index = Number(target.dataset.deleteFee);
-
-    if (confirm("Delete this fee configuration?")) {
-      data.fees.splice(index, 1);saveData();
-      renderAll();
-    }
-  }
-
-  if (target.dataset.deleteParent !== undefined) {
-    const index = Number(target.dataset.deleteParent);
-
-    if (confirm("Delete this parent account?")) {
-      data.parents.splice(index, 1);
-      saveData();
-      renderAll();
-    }
+    await refreshDashboard();
+    return;
   }
 });
-// ------------------------------------------
-// LOG OUT
-// ------------------------------------------
 
-const logoutBtn = document.getElementById("logoutBtn");
+// ==========================================
+// LOG OUT
+// ==========================================
+const logoutBtn = getElement("logoutBtn");
 
 if (logoutBtn) {
-  logoutBtn.addEventListener("click", function() {
-    if (confirm("Are you sure you want to log out?")) {
-      sessionStorage.removeItem("educonnect_logged_in_admin");
-      sessionStorage.removeItem("educonnect_logged_in_user");
-      window.location.href = "index.html";
-    }
-  });}
+  logoutBtn.addEventListener("click", async function() {
+    if (!confirm("Are you sure you want to log out?")) return;
 
-// ------------------------------------------
-// REFRESH ALL DASHBOARD SECTIONS
-// ------------------------------------------
+    const { error } = await supabaseClient.auth.signOut();
+
+    sessionStorage.removeItem("educonnect_logged_in_admin");
+    sessionStorage.removeItem("educonnect_logged_in_user");
+
+    if (error) {
+      showMessage("There was a problem signing out: " + error.message);
+    }
+
+    window.location.replace("index.html");
+  });
+}
+
+// ==========================================
+// LOAD ASSIGNMENTS AND PARENT LINKS
+// ==========================================
+
+async function loadRelatedRecords() {
+  const results = await Promise.all([
+    supabaseClient.from("teacher_assignments")
+      .select("*").eq("school_id", schoolId),
+
+    supabaseClient.from("student_parents")
+      .select("*").eq("school_id", schoolId)
+  ]);
+
+  if (results[0].error) {
+    throw new Error("Could not load teacher assignments: " + results[0].error.message);
+  }
+
+  if (results[1].error) {
+    throw new Error("Could not load parent links: " + results[1].error.message);
+  }
+
+  data._assignments = results[0].data || [];
+  data._parentLinks = results[1].data || [];
+}
+
+// ==========================================
+// REFRESH DASHBOARD
+// ==========================================
+async function refreshDashboard() {
+  if (loadingDashboard) return;
+
+  loadingDashboard = true;
+
+  try {
+    await loadData();
+    await loadRelatedRecords();
+
+    renderAll();
+    updateAdmissionNumber();
+  } catch (error) {
+    console.error(error);
+    showMessage("Dashboard loading error: " + error.message);
+  } finally {
+    loadingDashboard = false;
+  }
+}
+
+// ==========================================
+// RENDER ALL DASHBOARD SECTIONS
+// ==========================================
 
 function renderAll() {
-  data = loadData();
-
   renderStudents();
   renderParentStudentOptions();
   renderParents();
@@ -978,6 +1404,20 @@ function renderAll() {
   renderBankDetails();
 }
 
-// LOAD SAVED DASHBOARD RECORDS WHEN ADMIN OPENS
-renderAll();
-updateAdmissionNumber();
+// ==========================================
+// START DASHBOARD
+// ==========================================
+
+async function startDashboard() {
+  try {
+    const verified = await verifyAdministrator();
+    if (!verified) return;
+
+    await refreshDashboard();
+  } catch (error) {
+    console.error(error);
+    showMessage("EduConnect could not open the dashboard: " + error.message);
+  }
+}
+
+startDashboard();
