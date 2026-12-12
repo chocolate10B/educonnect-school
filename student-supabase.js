@@ -1,0 +1,304 @@
+
+"use strict";
+
+// ==========================================
+// EDUCONNECT - SUPABASE STUDENT REGISTRATION
+// STAGE 4 - TASK 1
+// ==========================================
+
+(function () {
+  const form = document.getElementById("studentForm");
+  const studentTable = document.getElementById("studentTable");
+  const nameInput = document.getElementById("studentName");
+  const admissionInput = document.getElementById("admissionNumber");
+  const classInput = document.getElementById("studentClass");
+
+  if (!form || !studentTable) {
+    console.error("Student form or table not found.");
+    return;
+  }
+
+  if (!window.supabaseClient) {
+    console.error("Supabase client not found.");
+    return;
+  }
+
+  const db = window.supabaseClient;
+
+  let schoolId = null;
+  let students = [];
+
+  function showMessage(message, isError = false) {
+    let box = document.getElementById("studentSupabaseMessage");
+
+    if (!box) {
+      box = document.createElement("p");
+      box.id = "studentSupabaseMessage";
+      form.appendChild(box);
+    }
+
+    box.textContent = message;
+    box.style.color = isError ? "#dc2626" : "#15803d";
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[character]);
+  }
+
+  async function getAdministrator() {
+    const { data: authData, error: authError } =
+      await db.auth.getUser();
+
+    if (authError || !authData.user) {
+      throw new Error("Please sign in again.");
+    }
+
+    const userId = authData.user.id;
+
+    const savedSession = sessionStorage.getItem(
+      "educonnect_logged_in_admin"
+    );
+
+    if (savedSession) {
+      try {
+        const session = JSON.parse(savedSession);
+
+        if (
+          session.user_id === userId &&
+          session.school_id
+        ) {
+          schoolId = Number(session.school_id);
+        }
+      } catch (error) {
+        console.warn("Saved administrator session is invalid.");
+      }
+    }
+
+    if (!schoolId) {
+      const { data: membership, error } = await db
+        .from("school_members")
+        .select("school_id, role")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (
+        !membership ||
+        !["administrator", "admin", "school_admin"]
+          .includes(String(membership.role).toLowerCase())
+      ) {
+        throw new Error("Administrator school access not found.");
+      }
+
+      schoolId = Number(membership.school_id);
+    }
+
+    if (!schoolId || !Number.isFinite(schoolId)) {
+      throw new Error("Invalid school account.");
+    }
+  }
+
+  async function generateAdmissionNumber() {
+    const year = new Date().getFullYear();
+
+    const { data, error } = await db
+      .from("students")
+      .select("registration_number")
+      .eq("school_id", schoolId);
+
+    if (error) throw error;
+
+    let highest = 0;
+
+    (data || []).forEach(student => {
+      const match = String(student.registration_number || "")
+        .match(new RegExp("^EDU/" + year + "/(\\d+)$"));
+
+      if (match) {
+        highest = Math.max(highest, Number(match[1]));
+      }
+    });
+
+    return `EDU/${year}/${String(highest + 1).padStart(4, "0")}`;
+  }
+
+  async function loadStudents() {
+    const { data, error } = await db
+      .from("students")
+      .select("id, name, registration_number, class_id, created_at")
+      .eq("school_id", schoolId)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    students = data || [];
+    await renderStudents();
+  }
+
+  async function renderStudents() {
+    const classIds = [...new Set(
+      students.map(student => student.class_id).filter(Boolean)
+    )];
+
+    let classNames = {};
+
+    if (classIds.length) {
+      const { data, error } = await db
+        .from("classes")
+        .select("id, name")
+        .eq("school_id", schoolId)
+        .in("id", classIds);
+
+      if (error) throw error;
+
+      (data || []).forEach(item => {
+        classNames[item.id] = item.name;
+      });
+    }
+
+    if (!students.length) {
+      studentTable.innerHTML =
+        '<tr><td colspan="5">No students registered yet.</td></tr>';
+      return;
+    }
+
+    studentTable.innerHTML = students.map(student => `
+      <tr>
+        <td>${escapeHTML(student.name)}</td>
+        <td>${escapeHTML(student.registration_number)}</td>
+        <td>${escapeHTML(classNames[student.class_id] || "Not assigned")}</td>
+        <td>Registered</td>
+        <td>
+          <button type="button"
+            data-student-delete="${escapeHTML(student.id)}">
+            Delete
+          </button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  async function registerStudent(event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    try {
+      await getAdministrator();
+
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        throw new Error("Enter the student's name.");
+      }
+
+      let registrationNumber = admissionInput.value.trim();
+
+      if (!registrationNumber) {
+        registrationNumber = await generateAdmissionNumber();
+      }
+
+      let classId = null;
+      const selectedClass = classInput.value.trim();
+
+      if (selectedClass) {
+        const { data: classData, error: classError } = await db
+          .from("classes")
+          .select("id")
+          .eq("school_id", schoolId)
+          .eq("name", selectedClass)
+          .maybeSingle();
+
+        if (classError) throw classError;
+
+        if (!classData) {
+          throw new Error(
+            "This class has not been created in this school yet."
+          );
+        }
+
+        classId = classData.id;
+      }
+
+      const { error } = await db
+        .from("students")
+        .insert({
+          school_id: schoolId,
+          name: name,
+          registration_number: registrationNumber,
+          class_id: classId
+        });
+
+      if (error) throw error;
+
+      showMessage(
+        "Student registered successfully: " + registrationNumber
+      );
+
+      form.reset();
+
+      if (admissionInput) {
+        admissionInput.value = "";
+      }
+
+      await loadStudents();
+
+    } catch (error) {
+      console.error(error);
+      showMessage(error.message || "Student registration failed.", true);
+    }
+  }
+
+  async function deleteStudent(studentId) {
+    if (!confirm("Delete this student record?")) return;
+
+    try {
+      await getAdministrator();
+
+      const { error } = await db
+        .from("students")
+        .delete()
+        .eq("id", studentId)
+        .eq("school_id", schoolId);
+
+      if (error) throw error;
+
+      showMessage("Student record deleted.");
+      await loadStudents();
+
+    } catch (error) {
+      console.error(error);
+      showMessage(error.message || "Could not delete student.", true);
+    }
+  }
+
+  form.addEventListener("submit", registerStudent, true);
+
+  studentTable.addEventListener("click", event => {
+    const button = event.target.closest("[data-student-delete]");
+
+    if (button) {
+      deleteStudent(button.dataset.studentDelete);
+    }
+  });
+
+  async function start() {
+    try {
+      await getAdministrator();
+      await loadStudents();
+      console.log("EduConnect student Supabase connection ready.");
+    } catch (error) {
+      console.error(error);
+      showMessage(error.message || "Could not load students.", true);
+    }
+  }
+
+  start();
+})();
+        
