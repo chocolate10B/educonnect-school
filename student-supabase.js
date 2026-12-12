@@ -13,18 +13,12 @@
   const admissionInput = document.getElementById("admissionNumber");
   const classInput = document.getElementById("studentClass");
 
-  if (!form || !studentTable) {
-    console.error("Student form or table not found.");
-    return;
-  }
-
-  if (!window.supabaseClient) {
-    console.error("Supabase client not found.");
+  if (!form || !studentTable || !window.supabaseClient) {
+    console.error("Student form, table or Supabase client not found.");
     return;
   }
 
   const db = window.supabaseClient;
-
   let schoolId = null;
   let students = [];
 
@@ -52,14 +46,13 @@
   }
 
   async function getAdministrator() {
-    const { data: authData, error: authError } =
-      await db.auth.getUser();
+    const { data, error } = await db.auth.getUser();
 
-    if (authError || !authData.user) {
+    if (error || !data.user) {
       throw new Error("Please sign in again.");
     }
 
-    const userId = authData.user.id;
+    const userId = data.user.id;
 
     const savedSession = sessionStorage.getItem(
       "educonnect_logged_in_admin"
@@ -76,18 +69,18 @@
           schoolId = Number(session.school_id);
         }
       } catch (error) {
-        console.warn("Saved administrator session is invalid.");
+        console.warn("Invalid administrator session.");
       }
     }
 
     if (!schoolId) {
-      const { data: membership, error } = await db
-        .from("school_members")
-        .select("school_id, role")
-        .eq("user_id", userId)
-        .maybeSingle();
+      const { data: membership, error: membershipError } =
+        await db.from("school_members")
+          .select("school_id, role")
+          .eq("user_id", userId)
+          .maybeSingle();
 
-      if (error) throw error;
+      if (membershipError) throw membershipError;
 
       if (
         !membership ||
@@ -147,7 +140,7 @@
       students.map(student => student.class_id).filter(Boolean)
     )];
 
-    let classNames = {};
+    const classNames = {};
 
     if (classIds.length) {
       const { data, error } = await db
@@ -237,21 +230,22 @@
 
       if (error) throw error;
 
+      form.reset();
+
+      if (admissionInput) admissionInput.value = "";
+
+      await loadStudents();
+
       showMessage(
         "Student registered successfully: " + registrationNumber
       );
 
-      form.reset();
-
-      if (admissionInput) {
-        admissionInput.value = "";
-      }
-
-      await loadStudents();
-
     } catch (error) {
       console.error(error);
-      showMessage(error.message || "Student registration failed.", true);
+      showMessage(
+        error.message || "Student registration failed.",
+        true
+      );
     }
   }
 
@@ -269,8 +263,8 @@
 
       if (error) throw error;
 
-      showMessage("Student record deleted.");
       await loadStudents();
+      showMessage("Student record deleted.");
 
     } catch (error) {
       console.error(error);
@@ -278,7 +272,12 @@
     }
   }
 
-  form.addEventListener("submit", registerStudent, true);
+  // Intercept submission before the old form handlers run.
+  document.addEventListener("submit", event => {
+    if (event.target === form) {
+      registerStudent(event);
+    }
+  }, true);
 
   studentTable.addEventListener("click", event => {
     const button = event.target.closest("[data-student-delete]");
@@ -301,4 +300,4 @@
 
   start();
 })();
-        
+          
