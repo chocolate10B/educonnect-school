@@ -737,303 +737,301 @@ function renderCounts() {
 
   Object.keys(counts).forEach(function(id) {
     const element = document.getElementById(id);
-    if (element) element.textContent = counts[id];
-  });
-}
-
-// ==========================================
-// REPORTS
-// ==========================================
-
-function generateStudentReport() {
-  if (!data.students.length) return "<p>No student records available.</p>";
-
-  return `
-    <h3>Student Report</h3>
-    <p>Total Students: ${data.students.length}</p>
-    <table>
-      <thead><tr><th>Name</th><th>Admission Number</th><th>Class</th></tr></thead>
-      <tbody>
-        ${data.students.map(function(student) {
-          return `<tr>
-            <td>${escapeHTML(student.name)}</td>
-            <td>${escapeHTML(student.registrationNumber)}</td>
-            <td>${escapeHTML(student.className)}</td>
-          </tr>`;
-        }).join("")}
-      </tbody>
-    </table>
-  `;
-}
-
-function generatePaymentReport() {
-  const payments = loadPayments();
-
-  if (!payments.length) return "<p>No payment records available.</p>";
-
-  const total = payments.reduce(function(sum, payment) {
-    return sum + Number(payment.amount || 0);
-  }, 0);
-
-  return `
-    <h3>Fee Collection Report</h3>
-    <p>Total Payment Records: ${payments.length}</p>
-    <p>Total Amount Recorded: ${money(total)}</p>
-    <table>
-      <thead><tr><th>Student</th><th>Amount</th><th>Status</th></tr></thead>
-      <tbody>
-        ${payments.map(function(payment) {
-          return `<tr>
-            <td>${escapeHTML(payment.registrationNumber || payment.studentRegNo || payment.studentId || "-")}</td>
-            <td>${money(payment.amount)}</td>
-            <td>${escapeHTML(payment.status || "Pending")}</td>
-          </tr>`;
-        }).join("")}
-      </tbody>
-    </table>
-  `;
-}
-
-function generateTeacherReport() {
-  if (!data.teachers.length) return "<p>No teacher records available.</p>";
-
-  return `
-    <h3>Teacher Report</h3>
-    <p>Total Teachers: ${data.teachers.length}</p>
-    <table>
-      <thead><tr><th>Name</th><th>Teacher ID</th><th>Subjects</th><th>Classes</th></tr></thead>
-      <tbody>
-        ${data.teachers.map(function(teacher) {
-          return `<tr>
-            <td>${escapeHTML(teacher.name)}</td>
-            <td>${escapeHTML(teacher.id)}</td>
-            <td>${escapeHTML((teacher.subjects || []).join(", "))}</td>
-            <td>${escapeHTML((teacher.classes || []).join(", "))}</td>
-          </tr>`;
-        }).join("")}
-      </tbody>
-    </table>
-  `;
-}
-
-function generateAttendanceReport() {
-  const teacherData = loadTeacherData();
-  const records = Array.isArray(teacherData.attendance) ? teacherData.attendance : [];
-
-  if (!records.length) return "<p>No attendance records available.</p>";
-
-  return `
-    <h3>Attendance Report</h3>
-    <p>Total Attendance Records: ${records.length}</p>
-    <table>
-      <thead><tr><th>Student</th><th>Class</th><th>Date</th><th>Status</th></tr></thead>
-      <tbody>
-        ${records.map(function(record) {
-          return `<tr>
-            <td>${escapeHTML(record.studentName || record.name || record.registrationNumber || "-")}</td>
-            <td>${escapeHTML(record.className || "-")}</td>
-            <td>${escapeHTML(record.date || "-")}</td>
-            <td>${escapeHTML(record.status || "-")}</td>
-          </tr>`;
-        }).join("")}
-      </tbody>
-    </table>
-  `;
-}
-
-function generateAcademicReport() {
-  const teacherData = loadTeacherData();
-  const results = Array.isArray(teacherData.results) ? teacherData.results : [];
-
-  if (!results.length) return "<p>No academic results available.</p>";
-
-  return `
-    <h3>Academic Performance Report</h3>
-    <p>Total Result Records: ${results.length}</p>
-    <table>
-      <thead><tr><th>Student</th><th>Subject</th><th>Score</th><th>Class</th></tr></thead>
-      <tbody>
-        ${results.map(function(result) {
-          return `<tr>
-            <td>${escapeHTML(result.studentName || result.name || result.registrationNumber || "-")}</td>
-            <td>${escapeHTML(result.subject || "-")}</td>
-            <td>${escapeHTML(result.score ?? result.total ?? "-")}</td>
-            <td>${escapeHTML(result.className || "-")}</td>
-          </tr>`;
-        }).join("")}
-      </tbody>
-    </table>
-  `;
-}
-
-document.querySelectorAll("[data-report]").forEach(function(button) {
-  button.addEventListener("click", function() {
-    const output = document.getElementById("reportOutput");
-    if (!output) return;
-
-    const reports = {
-      students: generateStudentReport,
-      payments: generatePaymentReport,
-      teachers: generateTeacherReport,
-      attendance: generateAttendanceReport,
-      academic: generateAcademicReport
-    };
-
-    const reportFunction = reports[button.dataset.report];
-    if (!reportFunction) return;
-
-    output.innerHTML = reportFunction() +
-      '<br><button type="button" class="record-btn" id="printReportBtn">Print Report</button>';
-
-    const printButton = document.getElementById("printReportBtn");
-
-    if (printButton) {
-      printButton.addEventListener("click", function() {
-        const printWindow = window.open("", "_blank");
-
-        if (!printWindow) {
-          alert("Please allow pop-ups to print this report.");
-          return;
-        }
-
-        printWindow.document.write(`
-          <html>
-          <head>
-            <title>EduConnect Report</title>
-            <style>
-              body { font-family: Arial, sans-serif; padding: 20px; }
-              table { width: 100%; border-collapse: collapse; }
-              th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
-            </style>
-          </head>
-          <body>${output.innerHTML}</body>
-          </html>
-        `);
-
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
-      });
-    }
-  });
-});
-
-// ==========================================
-// DELETE RECORDS
-// ==========================================
-
-document.addEventListener("click", function(event) {
-  const target = event.target.closest("button");
-  if (!target) return;
-
-  if (target.dataset.deleteStudent !== undefined) {
-    const index = Number(target.dataset.deleteStudent);
-
-    if (confirm("Delete this student record?")) {
-      data.students.splice(index, 1);
-      saveData();
-      renderAll();
-      updateAdmissionNumber();
-    }
+    if  (element) element.textContent = counts[id];
+    });
   }
-
-  if (target.dataset.deleteTeacher !== undefined) {
-    const index = Number(target.dataset.deleteTeacher);
-
-    if (confirm("Delete this teacher record?")) {
-      data.teachers.splice(index, 1);
-      saveData();
-      renderAll();
-    }
+  
+  // ==========================================
+  // REPORTS
+  // ==========================================
+  
+  function generateStudentReport() {
+    if (!data.students.length) return "<p>No student records available.</p>";
+  
+    return `
+      <h3>Student Report</h3>
+      <p>Total Students: ${data.students.length}</p>
+      <table>
+        <thead><tr><th>Name</th><th>Admission Number</th><th>Class</th></tr></thead>
+        <tbody>
+          ${data.students.map(function(student) {
+            return `<tr>
+              <td>${escapeHTML(student.name)}</td>
+              <td>${escapeHTML(student.registrationNumber)}</td>
+              <td>${escapeHTML(student.className)}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
   }
-
-  if (target.dataset.deleteClass !== undefined) {
-    const index = Number(target.dataset.deleteClass);
-
-    if (confirm("Delete this class record?")) {
-      data.classes.splice(index, 1);
-      saveData();
-      renderAll();
-    }
+  
+  function generatePaymentReport() {
+    const payments = loadPayments();
+  
+    if (!payments.length) return "<p>No payment records available.</p>";
+  
+    const total = payments.reduce(function(sum, payment) {
+      return sum + Number(payment.amount || 0);
+    }, 0);
+  
+    return `
+      <h3>Fee Collection Report</h3>
+      <p>Total Payment Records: ${payments.length}</p>
+      <p>Total Amount Recorded: ${money(total)}</p>
+      <table>
+        <thead><tr><th>Student</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          ${payments.map(function(payment) {
+            return `<tr>
+              <td>${escapeHTML(payment.registrationNumber || payment.studentRegNo || payment.studentId || "-")}</td>
+              <td>${money(payment.amount)}</td>
+              <td>${escapeHTML(payment.status || "Pending")}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
   }
-
-  if (target.dataset.deleteFee !== undefined) {
-    const index = Number(target.dataset.deleteFee);
-
-    if (confirm("Delete this fee configuration?")) {
-      data.fees.splice(index, 1);
-      saveData();
-      renderAll();
-    }
+  
+  function generateTeacherReport() {
+    if (!data.teachers.length) return "<p>No teacher records available.</p>";
+  
+    return `
+      <h3>Teacher Report</h3>
+      <p>Total Teachers: ${data.teachers.length}</p>
+      <table>
+        <thead><tr><th>Name</th><th>Teacher ID</th><th>Subjects</th><th>Classes</th></tr></thead>
+        <tbody>
+          ${data.teachers.map(function(teacher) {
+            return `<tr>
+              <td>${escapeHTML(teacher.name)}</td>
+              <td>${escapeHTML(teacher.id)}</td>
+              <td>${escapeHTML((teacher.subjects || []).join(", "))}</td>
+              <td>${escapeHTML((teacher.classes || []).join(", "))}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
   }
-
-  if (target.dataset.deleteParent !== undefined) {
-    const index = Number(target.dataset.deleteParent);
-
-    if (confirm("Delete this parent record?")) {
-      data.parents.splice(index, 1);
-      saveData();
-      renderAll();
-    }
+  
+  function generateAttendanceReport() {
+    const teacherData = loadTeacherData();
+    const records = Array.isArray(teacherData.attendance) ? teacherData.attendance : [];
+  
+    if (!records.length) return "<p>No attendance records available.</p>";
+  
+    return `
+      <h3>Attendance Report</h3>
+      <p>Total Attendance Records: ${records.length}</p>
+      <table>
+        <thead><tr><th>Student</th><th>Class</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody>
+          ${records.map(function(record) {
+            return `<tr>
+              <td>${escapeHTML(record.studentName || record.name || record.registrationNumber || "-")}</td>
+              <td>${escapeHTML(record.className || "-")}</td>
+              <td>${escapeHTML(record.date || "-")}</td>
+              <td>${escapeHTML(record.status || "-")}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
   }
-
-  if (target.dataset.deleteAnnouncement !== undefined) {
-    const index = Number(target.dataset.deleteAnnouncement);
-
-    if (confirm("Delete this announcement?")) {
-      data.announcements.splice(index, 1);
-      saveData();
-      renderAll();
-    }
+  function generateAcademicReport() {
+    const teacherData = loadTeacherData();
+    const results = Array.isArray(teacherData.results) ? teacherData.results : [];
+  
+    if (!results.length) return "<p>No academic results available.</p>";
+  
+    return `
+      <h3>Academic Performance Report</h3>
+      <p>Total Result Records: ${results.length}</p>
+      <table>
+        <thead><tr><th>Student</th><th>Subject</th><th>Score</th><th>Class</th></tr></thead>
+        <tbody>
+          ${results.map(function(result) {
+            return `<tr>
+              <td>${escapeHTML(result.studentName || result.name || result.registrationNumber || "-")}</td>
+              <td>${escapeHTML(result.subject || "-")}</td>
+              <td>${escapeHTML(result.score ?? result.total ?? "-")}</td>
+              <td>${escapeHTML(result.className || "-")}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
   }
-});
-
-// ==========================================
-// LOG OUT
-// ==========================================
-
-const logoutBtn = document.getElementById("logoutBtn");
-
-if (logoutBtn) {
-  logoutBtn.addEventListener("click", async function() {
-    if (!confirm("Are you sure you want to log out?")) return;
-
-    try {
-      if (typeof supabaseClient !== "undefined") {
-        await supabaseClient.auth.signOut();
+  
+  document.querySelectorAll("[data-report]").forEach(function(button) {
+    button.addEventListener("click", function() {
+      const output = document.getElementById("reportOutput");
+      if (!output) return;
+  
+      const reports = {
+        students: generateStudentReport,
+        payments: generatePaymentReport,
+        teachers: generateTeacherReport,
+        attendance: generateAttendanceReport,
+        academic: generateAcademicReport
+      };
+  
+      const reportFunction = reports[button.dataset.report];
+      if (!reportFunction) return;
+  
+      output.innerHTML = reportFunction() +
+        '<br><button type="button" class="record-btn" id="printReportBtn">Print Report</button>';
+  
+      const printButton = document.getElementById("printReportBtn");
+  
+      if (printButton) {
+        printButton.addEventListener("click", function() {
+          const printWindow = window.open("", "_blank");
+  
+          if (!printWindow) {
+            alert("Please allow pop-ups to print this report.");
+            return;
+          }
+  
+          printWindow.document.write(`
+            <html>
+            <head>
+              <title>EduConnect Report</title>
+              <style>
+                body { font-family: Arial, sans-serif; padding: 20px; }
+                table { width: 100%; border-collapse: collapse; }
+                th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+              </style>
+            </head>
+            <body>${output.innerHTML}</body>
+            </html>
+          `);
+  
+          printWindow.document.close();
+          printWindow.focus();
+          printWindow.print();
+        });
       }
-    } catch (error) {
-      console.error("Logout error:", error);
-    }
-
-    sessionStorage.removeItem("educonnect_logged_in_admin");
-    sessionStorage.removeItem("educonnect_logged_in_user");
-
-    window.location.href = "index.html";
+    });
   });
-}
-
-// ==========================================
-// REFRESH DASHBOARD
-// ==========================================
-
-function renderAll() {
-  data = loadData();
-
-  renderStudents();
-  renderTeacherClassOptions();
-  renderTeachers();
-  renderClasses();
-  renderFeeClassOptions();
-  renderFees();
-  renderPayments();
-  renderAnnouncements();
-  renderParentStudentOptions();
-  renderParents();
-  renderCounts();
-  renderBankDetails();
-}
-
-renderAll();
-updateAdmissionNumber();
-                             
+  
+  // ==========================================
+  // DELETE RECORDS
+  // ==========================================
+  
+  document.addEventListener("click", function(event) {
+    const target = event.target.closest("button");
+    if (!target) return;
+  
+    if (target.dataset.deleteStudent !== undefined) {
+      const index = Number(target.dataset.deleteStudent);
+  
+      if (confirm("Delete this student record?")) {
+        data.students.splice(index, 1);
+        saveData();
+        renderAll();
+        updateAdmissionNumber();
+      }
+    }
+  
+    if (target.dataset.deleteTeacher !== undefined) {
+      const index = Number(target.dataset.deleteTeacher);
+  
+      if (confirm("Delete this teacher record?")) {
+        data.teachers.splice(index, 1);
+        saveData();
+        renderAll();
+      }
+    }
+  
+    if (target.dataset.deleteClass !== undefined) {
+      const index = Number(target.dataset.deleteClass);
+  
+      if (confirm("Delete this class record?")) {
+        data.classes.splice(index, 1);
+        saveData();
+        renderAll();
+      }
+    }
+  
+    if (target.dataset.deleteFee !== undefined) {
+      const index = Number(target.dataset.deleteFee);
+  
+      if (confirm("Delete this fee configuration?")) {
+        data.fees.splice(index, 1);
+        saveData();
+        renderAll();
+      }
+    }
+  
+    if (target.dataset.deleteParent !== undefined) {
+      const index = Number(target.dataset.deleteParent);
+  
+      if (confirm("Delete this parent record?")) {
+        data.parents.splice(index, 1);
+        saveData();
+        renderAll();
+      }
+    }
+  
+    if (target.dataset.deleteAnnouncement !== undefined) {
+      const index = Number(target.dataset.deleteAnnouncement);
+  
+      if (confirm("Delete this announcement?")) {
+        data.announcements.splice(index, 1);
+        saveData();
+        renderAll();
+      }
+    }
+  });
+  
+  // ==========================================
+  // LOG OUT
+  // ==========================================
+  
+  const logoutBtn = document.getElementById("logoutBtn");
+  
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async function() {
+      if (!confirm("Are you sure you want to log out?")) return;
+  
+      try {
+        if (typeof supabaseClient !== "undefined") {
+          await supabaseClient.auth.signOut();
+        }
+      } catch (error) {
+        console.error("Logout error:", error);
+      }
+  
+      sessionStorage.removeItem("educonnect_logged_in_admin");
+      sessionStorage.removeItem("educonnect_logged_in_user");
+  
+      window.location.href = "index.html";
+    });
+  }
+  
+  // ==========================================
+  // REFRESH DASHBOARD
+  // ==========================================
+  
+  function renderAll() {
+    data = loadData();
+    
+    renderStudents();
+    renderTeacherClassOptions();
+    renderTeachers();
+    renderClasses();
+    renderFeeClassOptions();
+    renderFees();
+    renderPayments();
+    renderAnnouncements();
+    renderParentStudentOptions();
+    renderParents();
+    renderCounts();
+    renderBankDetails();
+  }
+  
+  renderAll();
+  updateAdmissionNumber();
