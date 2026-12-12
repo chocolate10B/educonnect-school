@@ -2,8 +2,8 @@
 "use strict";
 
 // ==========================================
-// EDUCONNECT - SUPABASE STUDENT REGISTRATION
-// STAGE 4 - TASK 1
+// EDUCONNECT - SUPABASE STUDENT MANAGEMENT
+// STAGE 4 - TASK 1 AND TASK 2
 // ==========================================
 
 (function () {
@@ -170,6 +170,10 @@
         <td>Registered</td>
         <td>
           <button type="button"
+            data-student-edit="${escapeHTML(student.id)}">
+            Edit
+          </button>
+          <button type="button"
             data-student-delete="${escapeHTML(student.id)}">
             Delete
           </button>
@@ -231,8 +235,7 @@
       if (error) throw error;
 
       form.reset();
-
-      if (admissionInput) admissionInput.value = "";
+      admissionInput.value = "";
 
       await loadStudents();
 
@@ -249,8 +252,110 @@
     }
   }
 
+  async function editStudent(studentId) {
+    try {
+      await getAdministrator();
+
+      const student = students.find(
+        item => String(item.id) === String(studentId)
+      );
+
+      if (!student) {
+        throw new Error("Student record not found.");
+      }
+
+      const newName = prompt(
+        "Enter the student's full name:",
+        student.name
+      );
+
+      if (newName === null) return;
+
+      if (!newName.trim()) {
+        throw new Error("Student name cannot be empty.");
+      }
+
+      const newNumber = prompt(
+        "Enter the admission number:",
+        student.registration_number
+      );
+
+      if (newNumber === null) return;
+
+      if (!newNumber.trim()) {
+        throw new Error("Admission number cannot be empty.");
+      }
+
+      const currentClass = student.class_id
+        ? await getClassName(student.class_id)
+        : "";
+
+      const newClass = prompt(
+        "Enter the class name, or leave blank for no class:",
+        currentClass
+      );
+
+      if (newClass === null) return;
+
+      let newClassId = null;
+
+      if (newClass.trim()) {
+        const { data: classData, error: classError } = await db
+          .from("classes")
+          .select("id")
+          .eq("school_id", schoolId)
+          .eq("name", newClass.trim())
+          .maybeSingle();
+
+        if (classError) throw classError;
+
+        if (!classData) {
+          throw new Error(
+            "This class has not been created in this school yet."
+          );
+        }
+
+        newClassId = classData.id;
+      }
+
+      const { error } = await db
+        .from("students")
+        .update({
+          name: newName.trim(),
+          registration_number: newNumber.trim(),
+          class_id: newClassId
+        })
+        .eq("id", studentId)
+        .eq("school_id", schoolId);
+
+      if (error) throw error;
+
+      await loadStudents();
+      showMessage("Student record updated successfully.");
+
+    } catch (error) {
+      console.error(error);
+      showMessage(error.message || "Could not update student.", true);
+    }
+  }
+
+  async function getClassName(classId) {
+    const { data, error } = await db
+      .from("classes")
+      .select("name")
+      .eq("id", classId)
+      .eq("school_id", schoolId)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data ? data.name : "";
+  }
+
   async function deleteStudent(studentId) {
-    if (!confirm("Delete this student record?")) return;
+    if (!confirm("Are you sure you want to delete this student record?")) {
+      return;
+    }
 
     try {
       await getAdministrator();
@@ -264,7 +369,7 @@
       if (error) throw error;
 
       await loadStudents();
-      showMessage("Student record deleted.");
+      showMessage("Student record deleted successfully.");
 
     } catch (error) {
       console.error(error);
@@ -272,7 +377,6 @@
     }
   }
 
-  // Intercept submission before the old form handlers run.
   document.addEventListener("submit", event => {
     if (event.target === form) {
       registerStudent(event);
@@ -280,10 +384,15 @@
   }, true);
 
   studentTable.addEventListener("click", event => {
-    const button = event.target.closest("[data-student-delete]");
+    const editButton = event.target.closest("[data-student-edit]");
+    const deleteButton = event.target.closest("[data-student-delete]");
 
-    if (button) {
-      deleteStudent(button.dataset.studentDelete);
+    if (editButton) {
+      editStudent(editButton.dataset.studentEdit);
+    }
+
+    if (deleteButton) {
+      deleteStudent(deleteButton.dataset.studentDelete);
     }
   });
 
@@ -291,7 +400,7 @@
     try {
       await getAdministrator();
       await loadStudents();
-      console.log("EduConnect student Supabase connection ready.");
+      console.log("EduConnect student management is ready.");
     } catch (error) {
       console.error(error);
       showMessage(error.message || "Could not load students.", true);
@@ -300,4 +409,4 @@
 
   start();
 })();
-          
+    
