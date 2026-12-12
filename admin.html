@@ -100,10 +100,11 @@
           <input id="studentName" type="text" placeholder="Enter full name" required>
 
           <label>Admission Number</label>
-          <input id="admissionNumber" type="text" placeholder="Automatic registration number" required readonly>
+          <input id="admissionNumber" type="text"
+            placeholder="Generated automatically" readonly>
 
           <label>Class</label>
-          <input id="studentClass" type="text" placeholder="Example: JSS 1" required>
+          <input id="studentClass" type="text" placeholder="Example: JSS 1">
 
           <button type="submit" class="primary-btn">Register Student</button>
         </form>
@@ -118,11 +119,12 @@
                 <th>Name</th>
                 <th>Admission No.</th>
                 <th>Class</th>
+                <th>Status</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody id="studentTable">
-              <tr><td colspan="4" class="empty">No students registered.</td></tr>
+              <tr><td colspan="5" class="empty">No students registered.</td></tr>
             </tbody>
           </table>
         </div>
@@ -228,16 +230,13 @@
       <div class="panel">
         <h2>Configure School Fees</h2>
         <p class="description">Set fees payable by students in each class, session and term.</p>
-
         <form id="feeConfigForm">
           <label>Class</label>
           <select id="feeClass" required>
             <option value="">Select class</option>
           </select>
-
           <label>Academic Session</label>
           <input id="feeSession" type="text" placeholder="Example: 2026/2027" required>
-
           <label>Term</label>
           <select id="feeTerm" required>
             <option value="">Select term</option>
@@ -245,10 +244,8 @@
             <option value="Second Term">Second Term</option>
             <option value="Third Term">Third Term</option>
           </select>
-
           <label>Total School Fees (₦)</label>
           <input id="classFeeAmount" type="number" min="1" placeholder="Enter fee amount" required>
-
           <button type="submit" class="primary-btn">Save Fee Configuration</button>
         </form>
       </div>
@@ -256,17 +253,13 @@
       <div class="panel">
         <h2>Official School Bank Account</h2>
         <p class="description">These details will be displayed to parents for bank transfer instructions.</p>
-
         <form id="bankDetailsForm">
           <label>Bank Name</label>
           <input id="bankName" type="text" placeholder="Enter bank name" required>
-
           <label>Account Name</label>
           <input id="bankAccountName" type="text" placeholder="Enter official account name" required>
-
           <label>Account Number</label>
           <input id="bankAccountNumber" type="text" inputmode="numeric" maxlength="10" placeholder="10-digit account number" required>
-
           <button type="submit" class="primary-btn">Save Bank Details</button>
         </form>
       </div>
@@ -319,22 +312,11 @@
         <h2>School Reports Centre</h2>
         <p class="description">View important academic and administrative reports.</p>
       </div>
-
       <div class="stats-grid">
-        <div class="stat-card">
-          <span>Student Records</span>
-          <strong id="reportStudentCount">0</strong>
-        </div>
-        <div class="stat-card">
-          <span>Confirmed Payments</span>
-          <strong id="reportPaymentCount">0</strong>
-        </div>
-        <div class="stat-card">
-          <span>Registered Teachers</span>
-          <strong id="reportTeacherCount">0</strong>
-        </div>
+        <div class="stat-card"><span>Student Records</span><strong id="reportStudentCount">0</strong></div>
+        <div class="stat-card"><span>Confirmed Payments</span><strong id="reportPaymentCount">0</strong></div>
+        <div class="stat-card"><span>Registered Teachers</span><strong id="reportTeacherCount">0</strong></div>
       </div>
-
       <div class="panel">
         <h2>Available Reports</h2>
         <div class="quick-actions">
@@ -345,12 +327,9 @@
           <button class="action-btn" type="button" data-report="academic">Academic Performance</button>
         </div>
       </div>
-
       <div class="panel">
         <h2>Report Preview</h2>
-        <div id="reportOutput">
-          <p class="empty">Select a report above to view its details.</p>
-        </div>
+        <div id="reportOutput"><p class="empty">Select a report above to view its details.</p></div>
       </div>
     </section>
 
@@ -361,19 +340,14 @@
         <form id="announcementForm">
           <label>Announcement Title</label>
           <input id="announcementTitle" type="text" placeholder="Enter announcement title" required>
-
           <label>Announcement Message</label>
           <textarea id="announcementText" rows="5" placeholder="Write your announcement" required></textarea>
-
           <button type="submit" class="primary-btn">Publish Announcement</button>
         </form>
       </div>
-
       <div class="panel">
         <h2>Published Announcements</h2>
-        <div id="announcementList">
-          <p class="empty">No announcements published.</p>
-        </div>
+        <div id="announcementList"><p class="empty">No announcements published.</p></div>
       </div>
     </section>
 
@@ -384,22 +358,17 @@
         <form id="parentForm">
           <label>Parent Full Name</label>
           <input type="text" id="parentName" placeholder="Enter parent's full name" required>
-
           <label>Email Address</label>
           <input type="email" id="parentEmail" placeholder="Enter parent's email" required>
-
           <label>Login Password</label>
           <input type="password" id="parentPassword" placeholder="Create login password" minlength="6" required>
-
           <label>Select Student</label>
           <select id="parentStudent" required>
             <option value="">Select student</option>
           </select>
-
           <button type="submit" class="primary-btn">Register Parent</button>
         </form>
       </div>
-
       <div class="panel">
         <h2>Registered Parent Accounts</h2>
         <div class="table-wrap">
@@ -424,9 +393,10 @@
   </main>
 </div>
 
- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="admin.js"></script>
 <script src="student-supabase.js"></script>
 </body>
-</html>
+              </html>
+  
