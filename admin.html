@@ -132,64 +132,66 @@
     </section>
 
     <!-- TEACHERS -->
-    <section class="page" id="teachers">
-      <div class="panel">
-        <h2>Register New Teacher</h2>
-        <form id="teacherForm">
-          <label>Teacher Full Name</label>
-          <input id="teacherName" type="text" placeholder="Enter full name" required>
+<section class="page" id="teachers">
+  <div class="panel">
+    <h2>Register New Teacher</h2>
 
-          <label>Teacher ID</label>
-          <input id="teacherId" type="text" placeholder="Example: TCH001" required>
+    <form id="teacherForm">
+      <label>Teacher Full Name</label>
+      <input id="teacherName" type="text"
+        placeholder="Enter full name" required>
 
-          <label>Login Password</label>
-          <input id="teacherPassword" type="password" placeholder="Create teacher password" minlength="6" required>
+      <label>Teacher ID</label>
+      <input id="teacherId" type="text"
+        placeholder="Example: TCH001" required>
 
-          <label>Subjects Assigned</label>
-          <div class="assignment-options">
-            <label><input type="checkbox" name="teacherSubject" value="Mathematics"> Mathematics</label>
-            <label><input type="checkbox" name="teacherSubject" value="English"> English</label>
-            <label><input type="checkbox" name="teacherSubject" value="Biology"> Biology</label>
-            <label><input type="checkbox" name="teacherSubject" value="Chemistry"> Chemistry</label>
-            <label><input type="checkbox" name="teacherSubject" value="Physics"> Physics</label>
-            <label><input type="checkbox" name="teacherSubject" value="Economics"> Economics</label>
-            <label><input type="checkbox" name="teacherSubject" value="Commerce"> Commerce</label>
-            <label><input type="checkbox" name="teacherSubject" value="Further Mathematics"> Further Mathematics</label>
-            <label><input type="checkbox" name="teacherSubject" value="Government"> Government</label>
-            <label><input type="checkbox" name="teacherSubject" value="Literature"> Literature</label>
-            <label><input type="checkbox" name="teacherSubject" value="Agricultural Science"> Agricultural Science</label>
-            <label><input type="checkbox" name="teacherSubject" value="Computer Studies"> Computer Studies</label>
-          </div>
+      <p class="description">
+        Teacher login will be activated separately through
+        the secure account setup process.
+      </p>
 
-          <label>Classes Assigned</label>
-          <div class="assignment-options" id="teacherClassOptions">
-            <p class="empty">Create classes before assigning teachers.</p>
-          </div>
-
-          <button type="submit" class="primary-btn">Register Teacher</button>
-        </form>
+      <label>Subjects Assigned (Select multiple)</label>
+      <div class="assignment-options" id="teacherSubjectOptions">
+        <p class="empty">Loading subjects...</p>
       </div>
 
-      <div class="panel">
-        <h2>Teacher Records</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Teacher ID</th>
-                <th>Subjects</th>
-                <th>Classes</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="teacherTable">
-              <tr><td colspan="5" class="empty">No teachers registered.</td></tr>
-            </tbody>
-          </table>
-        </div>
+      <label>Classes Assigned (Select multiple)</label>
+      <div class="assignment-options" id="teacherClassOptions">
+        <p class="empty">Loading classes...</p>
       </div>
-    </section>
+
+      <button type="submit" class="primary-btn">
+        Register Teacher
+      </button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>Teacher Records</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Teacher ID</th>
+            <th>Subjects</th>
+            <th>Classes</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="teacherTable">
+          <tr>
+            <td colspan="5" class="empty">
+              Loading teacher records...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
     <!-- CLASSES -->
     <section class="page" id="classes">
