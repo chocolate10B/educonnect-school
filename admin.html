@@ -20,7 +20,6 @@
     </div>
 
     <div class="admin-label">ADMINISTRATOR</div>
-
     <nav>
       <button class="nav-btn active" data-page="overview">Overview</button>
       <button class="nav-btn" data-page="students">Students</button>
@@ -31,7 +30,6 @@
       <button class="nav-btn" data-page="announcements">Announcements</button>
       <button class="nav-btn" data-page="parents">Parent Accounts</button>
     </nav>
-
     <button id="logoutBtn" class="logout-btn">Log Out</button>
   </aside>
 
@@ -132,66 +130,80 @@
     </section>
 
     <!-- TEACHERS -->
-<section class="page" id="teachers">
-  <div class="panel">
-    <h2>Register New Teacher</h2>
+    <section class="page" id="teachers">
+      <div class="panel">
+        <h2>Register New Teacher</h2>
 
-    <form id="teacherForm">
-      <label>Teacher Full Name</label>
-      <input id="teacherName" type="text"
-        placeholder="Enter full name" required>
+        <form id="teacherForm">
+          <label>Teacher Full Name</label>
+          <input
+            id="teacherName"
+            type="text"
+            placeholder="Enter full name"
+            required>
 
-      <label>Teacher ID</label>
-      <input id="teacherId" type="text"
-        placeholder="Example: TCH001" required>
+          <label>Teacher ID</label>
+          <input
+            id="teacherId"
+            type="text"
+            placeholder="Example: TCH001"
+            required>
 
-      <p class="description">
-        Teacher login will be activated separately through
-        the secure account setup process.
-      </p>
+          <label>Teacher Email Address</label>
+          <input
+            id="teacherEmail"
+            type="email"
+            placeholder="Enter teacher's email address"
+            required>
 
-      <label>Subjects Assigned (Select multiple)</label>
-      <div class="assignment-options" id="teacherSubjectOptions">
-        <p class="empty">Loading subjects...</p>
+          <p class="description">
+            Teacher login invitation will be sent after
+            the secure account setup process is configured.
+          </p>
+
+          <label>Subjects Assigned (Select multiple)</label>
+          <div class="assignment-options" id="teacherSubjectOptions">
+            <p class="empty">Loading subjects...</p>
+          </div>
+
+          <label>Classes Assigned (Select multiple)</label>
+          <div class="assignment-options" id="teacherClassOptions">
+            <p class="empty">Loading classes...</p>
+          </div>
+
+          <button type="submit" class="primary-btn">
+            Register Teacher
+          </button>
+        </form>
       </div>
 
-      <label>Classes Assigned (Select multiple)</label>
-      <div class="assignment-options" id="teacherClassOptions">
-        <p class="empty">Loading classes...</p>
+      <div class="panel">
+        <h2>Teacher Records</h2>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Teacher ID</th>
+                <th>Email</th>
+                <th>Subjects</th>
+                <th>Classes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody id="teacherTable">
+              <tr>
+                <td colspan="6" class="empty">
+                  Loading teacher records...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-
-      <button type="submit" class="primary-btn">
-        Register Teacher
-      </button>
-    </form>
-  </div>
-
-  <div class="panel">
-    <h2>Teacher Records</h2>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Teacher ID</th>
-            <th>Subjects</th>
-            <th>Classes</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-
-        <tbody id="teacherTable">
-          <tr>
-            <td colspan="5" class="empty">
-              Loading teacher records...
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
+    </section>
 
     <!-- CLASSES -->
     <section class="page" id="classes">
@@ -232,13 +244,16 @@
       <div class="panel">
         <h2>Configure School Fees</h2>
         <p class="description">Set fees payable by students in each class, session and term.</p>
+
         <form id="feeConfigForm">
           <label>Class</label>
           <select id="feeClass" required>
             <option value="">Select class</option>
           </select>
+
           <label>Academic Session</label>
           <input id="feeSession" type="text" placeholder="Example: 2026/2027" required>
+
           <label>Term</label>
           <select id="feeTerm" required>
             <option value="">Select term</option>
@@ -246,8 +261,10 @@
             <option value="Second Term">Second Term</option>
             <option value="Third Term">Third Term</option>
           </select>
+
           <label>Total School Fees (₦)</label>
           <input id="classFeeAmount" type="number" min="1" placeholder="Enter fee amount" required>
+
           <button type="submit" class="primary-btn">Save Fee Configuration</button>
         </form>
       </div>
@@ -255,13 +272,17 @@
       <div class="panel">
         <h2>Official School Bank Account</h2>
         <p class="description">These details will be displayed to parents for bank transfer instructions.</p>
+
         <form id="bankDetailsForm">
           <label>Bank Name</label>
           <input id="bankName" type="text" placeholder="Enter bank name" required>
+
           <label>Account Name</label>
           <input id="bankAccountName" type="text" placeholder="Enter official account name" required>
+
           <label>Account Number</label>
           <input id="bankAccountNumber" type="text" inputmode="numeric" maxlength="10" placeholder="10-digit account number" required>
+
           <button type="submit" class="primary-btn">Save Bank Details</button>
         </form>
       </div>
@@ -289,6 +310,7 @@
       <div class="panel">
         <h2>Payment Records</h2>
         <p class="description">Payments will appear here when recorded and verified.</p>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -314,11 +336,22 @@
         <h2>School Reports Centre</h2>
         <p class="description">View important academic and administrative reports.</p>
       </div>
+
       <div class="stats-grid">
-        <div class="stat-card"><span>Student Records</span><strong id="reportStudentCount">0</strong></div>
-        <div class="stat-card"><span>Confirmed Payments</span><strong id="reportPaymentCount">0</strong></div>
-        <div class="stat-card"><span>Registered Teachers</span><strong id="reportTeacherCount">0</strong></div>
+        <div class="stat-card">
+          <span>Student Records</span>
+          <strong id="reportStudentCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Confirmed Payments</span>
+          <strong id="reportPaymentCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Registered Teachers</span>
+          <strong id="reportTeacherCount">0</strong>
+        </div>
       </div>
+
       <div class="panel">
         <h2>Available Reports</h2>
         <div class="quick-actions">
@@ -329,9 +362,12 @@
           <button class="action-btn" type="button" data-report="academic">Academic Performance</button>
         </div>
       </div>
+
       <div class="panel">
         <h2>Report Preview</h2>
-        <div id="reportOutput"><p class="empty">Select a report above to view its details.</p></div>
+        <div id="reportOutput">
+          <p class="empty">Select a report above to view its details.</p>
+        </div>
       </div>
     </section>
 
@@ -342,14 +378,19 @@
         <form id="announcementForm">
           <label>Announcement Title</label>
           <input id="announcementTitle" type="text" placeholder="Enter announcement title" required>
+
           <label>Announcement Message</label>
           <textarea id="announcementText" rows="5" placeholder="Write your announcement" required></textarea>
+
           <button type="submit" class="primary-btn">Publish Announcement</button>
         </form>
       </div>
+
       <div class="panel">
         <h2>Published Announcements</h2>
-        <div id="announcementList"><p class="empty">No announcements published.</p></div>
+        <div id="announcementList">
+          <p class="empty">No announcements published.</p>
+        </div>
       </div>
     </section>
 
@@ -360,17 +401,22 @@
         <form id="parentForm">
           <label>Parent Full Name</label>
           <input type="text" id="parentName" placeholder="Enter parent's full name" required>
+
           <label>Email Address</label>
           <input type="email" id="parentEmail" placeholder="Enter parent's email" required>
+
           <label>Login Password</label>
           <input type="password" id="parentPassword" placeholder="Create login password" minlength="6" required>
+
           <label>Select Student</label>
           <select id="parentStudent" required>
             <option value="">Select student</option>
           </select>
+
           <button type="submit" class="primary-btn">Register Parent</button>
         </form>
       </div>
+
       <div class="panel">
         <h2>Registered Parent Accounts</h2>
         <div class="table-wrap">
@@ -401,5 +447,7 @@
 <script src="student-supabase.js"></script>
 <script src="class-supabase.js"></script>
 <script src="teacher-supabase.js"></script>
+
 </body>
-</html>
+            </html>
+    
