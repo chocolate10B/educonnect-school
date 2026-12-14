@@ -8,28 +8,14 @@
   const table = document.getElementById("teacherTable");
   const nameInput = document.getElementById("teacherName");
   const idInput = document.getElementById("teacherId");
+  const emailInput = document.getElementById("teacherEmail");
   const subjectBox = document.getElementById("teacherSubjectOptions");
   const classBox = document.getElementById("teacherClassOptions");
 
-  if (!db || !form || !table) {
-    console.error("Teacher management could not start.");
+  if (!db || !form || !table || !emailInput) {
+    console.error("Teacher system: required elements are missing.");
     return;
   }
-
-  const standardSubjects = [
-    "Mathematics",
-    "English",
-    "Biology",
-    "Chemistry",
-    "Physics",
-    "Economics",
-    "Commerce",
-    "Further Mathematics",
-    "Government",
-    "Literature",
-    "Agricultural Science",
-    "Computer Studies"
-  ];
 
   let schoolId = null;
   let teachers = [];
@@ -69,6 +55,7 @@
     }
 
     const userId = data.user.id;
+
     const saved = sessionStorage.getItem(
       "educonnect_logged_in_admin"
     );
@@ -115,7 +102,7 @@
     }
   }
 
-  // LOAD SUBJECTS FROM SUPABASE
+  // LOAD SUBJECTS
 
   async function loadSubjects() {
     const { data, error } = await db
@@ -128,39 +115,17 @@
 
     subjects = data || [];
 
-    // Add standard subjects that do not already exist.
-    for (const subjectName of standardSubjects) {
-      const exists = subjects.some(subject =>
-        subject.name.toLowerCase() === subjectName.toLowerCase()
-      );
-
-      if (!exists) {
-        const { data: created, error: createError } = await db
-          .from("subjects")
-          .insert({
-            school_id: schoolId,
-            name: subjectName
-          })
-          .select("id, name")
-          .single();
-
-        if (createError) throw createError;
-
-        subjects.push(created);
-      }
-    }
-
-    subjects.sort((a, b) => a.name.localeCompare(b.name));
+    subjects.sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
 
     renderSubjectOptions();
   }
 
-  // DISPLAY SUBJECT CHECKBOXES
-
   function renderSubjectOptions(selectedIds = []) {
     if (!subjects.length) {
       subjectBox.innerHTML =
-        '<p class="empty">No subjects available.</p>';
+        "<p>No subjects available. Add subjects first.</p>";
       return;
     }
 
@@ -177,7 +142,7 @@
     `).join("");
   }
 
-  // LOAD CLASSES FROM SUPABASE
+  // LOAD CLASSES
 
   async function loadClasses() {
     const { data, error } = await db
@@ -193,12 +158,10 @@
     renderClassOptions();
   }
 
-  // DISPLAY CLASS CHECKBOXES
-
   function renderClassOptions(selectedIds = []) {
     if (!classes.length) {
       classBox.innerHTML =
-        '<p class="empty">Create classes before assigning teachers.</p>';
+        "<p>Create classes before assigning teachers.</p>";
       return;
     }
 
@@ -215,18 +178,18 @@
     `).join("");
   }
 
-  // LOAD TEACHERS AND THEIR ASSIGNMENTS
+  // LOAD TEACHERS AND ASSIGNMENTS
 
   async function loadTeachers() {
-    const { data: teacherData, error: teacherError } = await db
+    const { data, error } = await db
       .from("teachers")
-      .select("id, teacher_code, name")
+      .select("id, teacher_code, name, email")
       .eq("school_id", schoolId)
       .order("name");
 
-    if (teacherError) throw teacherError;
+    if (error) throw error;
 
-    teachers = teacherData || [];
+    teachers = data || [];
 
     const { data: assignmentData, error: assignmentError } =
       await db.from("teacher_assignments")
@@ -240,12 +203,12 @@
     renderTeachers();
   }
 
-  // DISPLAY TEACHER RECORDS
+  // DISPLAY TEACHERS
 
   function renderTeachers() {
     if (!teachers.length) {
       table.innerHTML =
-        '<tr><td colspan="5">No teachers registered yet.</td></tr>';
+        '<tr><td colspan="6">No teachers registered yet.</td></tr>';
       return;
     }
 
@@ -257,7 +220,7 @@
       const subjectNames = [
         ...new Set(teacherAssignments.map(item => {
           const subject = subjects.find(
-            subject => subject.id === item.subject_id
+            s => s.id === item.subject_id
           );
           return subject ? subject.name : null;
         }).filter(Boolean))
@@ -266,7 +229,7 @@
       const classNames = [
         ...new Set(teacherAssignments.map(item => {
           const schoolClass = classes.find(
-            itemClass => itemClass.id === item.class_id
+            c => c.id === item.class_id
           );
           return schoolClass ? schoolClass.name : null;
         }).filter(Boolean))
@@ -276,9 +239,10 @@
         <tr>
           <td>${escapeHTML(teacher.name)}</td>
           <td>${escapeHTML(teacher.teacher_code)}</td>
+          <td>${escapeHTML(teacher.email || "Not provided")}</td>
           <td>${escapeHTML(subjectNames.join(", "))}</td>
           <td>${escapeHTML(classNames.join(", "))}</td>
-          <td style="min-width:150px;">
+          <td>
             <button
               type="button"
               data-teacher-edit="${escapeHTML(teacher.id)}"
@@ -298,7 +262,7 @@
     }).join("");
   }
 
-  // CREATE ALL SUBJECT-CLASS COMBINATIONS
+  // BUILD MULTIPLE SUBJECT AND CLASS ASSIGNMENTS
 
   function buildAssignments(teacherId, subjectIds, classIds) {
     const rows = [];
@@ -328,6 +292,7 @@
 
       const name = nameInput.value.trim();
       const teacherCode = idInput.value.trim();
+      const email = emailInput.value.trim().toLowerCase();
 
       const subjectIds = Array.from(
         document.querySelectorAll(
@@ -341,8 +306,12 @@
         )
       ).map(input => input.value);
 
-      if (!name || !teacherCode) {
-        throw new Error("Enter the teacher's name and ID.");
+      if (!name || !teacherCode || !email) {
+        throw new Error("Complete the teacher name, ID and email.");
+      }
+
+      if (!emailInput.validity.valid) {
+        throw new Error("Enter a valid email address.");
       }
 
       if (!subjectIds.length) {
@@ -353,12 +322,16 @@
         throw new Error("Select at least one class.");
       }
 
-      const duplicate = teachers.some(teacher =>
-        teacher.teacher_code.toLowerCase() === teacherCode.toLowerCase()
-      );
-
-      if (duplicate) {
+      if (teachers.some(t =>
+        t.teacher_code.toLowerCase() === teacherCode.toLowerCase()
+      )) {
         throw new Error("This Teacher ID already exists.");
+      }
+
+      if (teachers.some(t =>
+        (t.email || "").toLowerCase() === email
+      )) {
+        throw new Error("This email is already registered to a teacher.");
       }
 
       const { data: teacher, error } = await db
@@ -366,9 +339,10 @@
         .insert({
           school_id: schoolId,
           teacher_code: teacherCode,
-          name: name
+          name: name,
+          email: email
         })
-        .select("id, teacher_code, name")
+        .select("id, teacher_code, name, email")
         .single();
 
       if (error) throw error;
@@ -396,10 +370,17 @@
 
       await loadTeachers();
 
-      showMessage("Teacher registered successfully.");
+      showMessage(
+        "Teacher registered successfully. Email saved. Invitation setup is the next stage."
+      );
+
     } catch (error) {
       console.error("Teacher registration error:", error);
-      showMessage(error.message || "Teacher registration failed.", true);
+
+      showMessage(
+        error.message || "Teacher registration failed.",
+        true
+      );
     }
   }
 
@@ -437,6 +418,31 @@
 
       if (!newCode.trim()) {
         throw new Error("Teacher ID cannot be empty.");
+      }
+
+      const newEmail = prompt(
+        "Enter teacher's email address:",
+        teacher.email || ""
+      );
+
+      if (newEmail === null) return;
+
+      const email = newEmail.trim().toLowerCase();
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new Error("Enter a valid email address.");
+      }
+
+      const duplicate = teachers.some(item =>
+        item.id !== teacherId &&
+        (
+          item.teacher_code.toLowerCase() === newCode.trim().toLowerCase() ||
+          (item.email || "").toLowerCase() === email
+        )
+      );
+
+      if (duplicate) {
+        throw new Error("Another teacher already uses that ID or email.");
       }
 
       const currentAssignments = assignments.filter(
@@ -485,14 +491,14 @@
 
       const subjectIds = requestedSubjects.map(name => {
         const found = subjects.find(
-          subject => subject.name.toLowerCase() === name
+          s => s.name.toLowerCase() === name
         );
         return found ? found.id : null;
       });
 
       const classIds = requestedClasses.map(name => {
         const found = classes.find(
-          item => item.name.toLowerCase() === name
+          c => c.name.toLowerCase() === name
         );
         return found ? found.id : null;
       });
@@ -505,20 +511,12 @@
         throw new Error("One or more class names are invalid.");
       }
 
-      const duplicate = teachers.some(item =>
-        item.id !== teacherId &&
-        item.teacher_code.toLowerCase() === newCode.trim().toLowerCase()
-      );
-
-      if (duplicate) {
-        throw new Error("Another teacher already uses this Teacher ID.");
-      }
-
       const { error: updateError } = await db
         .from("teachers")
         .update({
           name: newName.trim(),
-          teacher_code: newCode.trim()
+          teacher_code: newCode.trim(),
+          email: email
         })
         .eq("id", teacherId)
         .eq("school_id", schoolId);
@@ -543,7 +541,12 @@
         .from("teacher_assignments")
         .insert(newAssignments);
 
-      if (insertError) throw insertError;
+      if (insertError) {
+        throw new Error(
+          "Teacher details were updated, but assignments could not be saved. " +
+          insertError.message
+        );
+      }
 
       await loadTeachers();
 
@@ -551,7 +554,11 @@
 
     } catch (error) {
       console.error("Teacher edit error:", error);
-      showMessage(error.message || "Could not edit teacher.", true);
+
+      showMessage(
+        error.message || "Could not edit teacher.",
+        true
+      );
     }
   }
 
@@ -596,11 +603,15 @@
 
     } catch (error) {
       console.error("Teacher delete error:", error);
-      showMessage(error.message || "Could not delete teacher.", true);
+
+      showMessage(
+        error.message || "Could not delete teacher.",
+        true
+      );
     }
   }
 
-  // INTERCEPT THE OLD LOCAL-STORAGE TEACHER FORM
+  // HANDLE FORM SUBMISSION
 
   document.addEventListener("submit", function(event) {
     if (event.target === form) {
@@ -624,12 +635,10 @@
     }
   });
 
-  // REPLACE OLD LOCAL-STORAGE RENDER FUNCTIONS
-
   window.renderTeachers = renderTeachers;
   window.renderTeacherClassOptions = renderClassOptions;
 
-  // START TEACHER MANAGEMENT
+  // START
 
   async function start() {
     try {
@@ -638,20 +647,24 @@
       await loadClasses();
       await loadTeachers();
 
-      console.log("EduConnect teacher management is ready.");
+      console.log("Teacher management loaded successfully.");
 
     } catch (error) {
-      console.error(error);
+      console.error("Teacher system startup error:", error);
 
       table.innerHTML =
-        '<tr><td colspan="5">Could not load teacher records. ' +
-        escapeHTML(error.message) + '</td></tr>';
+        '<tr><td colspan="6">' +
+        escapeHTML(error.message) +
+        '</td></tr>';
 
-      showMessage(error.message || "Teacher system could not start.", true);
+      showMessage(
+        error.message || "Teacher system could not start.",
+        true
+      );
     }
   }
 
   start();
 
 })();
-      
+        
