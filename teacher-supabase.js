@@ -55,10 +55,7 @@
     }
 
     const userId = data.user.id;
-
-    const saved = sessionStorage.getItem(
-      "educonnect_logged_in_admin"
-    );
+    const saved = sessionStorage.getItem("educonnect_logged_in_admin");
 
     schoolId = null;
 
@@ -66,10 +63,7 @@
       try {
         const session = JSON.parse(saved);
 
-        if (
-          session.user_id === userId &&
-          session.school_id
-        ) {
+        if (session.user_id === userId && session.school_id) {
           schoolId = Number(session.school_id);
         }
       } catch (error) {
@@ -78,18 +72,19 @@
     }
 
     if (!schoolId) {
-      const { data: membership, error: memberError } =
-        await db.from("school_members")
-          .select("school_id, role")
-          .eq("user_id", userId)
-          .maybeSingle();
+      const { data: membership, error: memberError } = await db
+        .from("school_members")
+        .select("school_id, role")
+        .eq("user_id", userId)
+        .maybeSingle();
 
       if (memberError) throw memberError;
 
       if (
         !membership ||
-        !["administrator", "admin", "school_admin"]
-          .includes(String(membership.role).toLowerCase())
+        !["administrator", "admin", "school_admin"].includes(
+          String(membership.role).toLowerCase()
+        )
       ) {
         throw new Error("Administrator school access not found.");
       }
@@ -115,9 +110,7 @@
 
     subjects = data || [];
 
-    subjects.sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
+    subjects.sort((a, b) => a.name.localeCompare(b.name));
 
     renderSubjectOptions();
   }
@@ -183,7 +176,7 @@
   async function loadTeachers() {
     const { data, error } = await db
       .from("teachers")
-      .select("id, teacher_code, name, email")
+      .select("id, teacher_code, name, email, user_id")
       .eq("school_id", schoolId)
       .order("name");
 
@@ -235,6 +228,18 @@
         }).filter(Boolean))
       ];
 
+      const invitationButton = teacher.user_id
+        ? `<button type="button" disabled
+             style="background:#15803d;color:white;padding:8px;border:0;border-radius:5px;margin:3px;">
+             ACCOUNT LINKED
+           </button>`
+        : `<button
+             type="button"
+             data-teacher-invite="${escapeHTML(teacher.id)}"
+             style="background:#7c3aed;color:white;padding:8px;border:0;border-radius:5px;margin:3px;">
+             INVITE
+           </button>`;
+
       return `
         <tr>
           <td>${escapeHTML(teacher.name)}</td>
@@ -256,6 +261,8 @@
               style="background:#dc2626;color:white;padding:8px;border:0;border-radius:5px;margin:3px;">
               DELETE
             </button>
+
+            ${invitationButton}
           </td>
         </tr>
       `;
@@ -342,7 +349,7 @@
           name: name,
           email: email
         })
-        .select("id, teacher_code, name, email")
+        .select("id, teacher_code, name, email, user_id")
         .single();
 
       if (error) throw error;
@@ -371,14 +378,76 @@
       await loadTeachers();
 
       showMessage(
-        "Teacher registered successfully. Email saved. Invitation setup is the next stage."
+        "Teacher registered successfully. You can now send an invitation."
       );
 
     } catch (error) {
       console.error("Teacher registration error:", error);
+      showMessage(error.message || "Teacher registration failed.", true);
+    }
+  }
+
+  // INVITE TEACHER
+
+  async function inviteTeacher(teacherId) {
+    try {
+      await getAdministrator();
+
+      const teacher = teachers.find(item => item.id === teacherId);
+
+      if (!teacher) {
+        throw new Error("Teacher record not found.");
+      }
+
+      if (!teacher.email) {
+        throw new Error("This teacher has no email address.");
+      }
+
+      if (teacher.user_id) {
+        throw new Error("This teacher already has a linked account.");
+      }
+
+      if (!confirm(
+        "Send an account invitation to " +
+        teacher.name + " at " + teacher.email + "?"
+      )) {
+        return;
+      }
+
+      showMessage("Sending invitation...");
+
+      const { data, error } = await db.functions.invoke(
+        "invite-teacher",
+        {
+          body: {
+            teacher_id: teacher.id
+          }
+        }
+      );
+
+      if (error) {
+        console.error("Invitation function error:", error);
+        throw new Error(
+          error.message || "The invitation request failed."
+        );
+      }
+
+      if (data && data.error) {
+        throw new Error(data.error);
+      }
+
+      await loadTeachers();
 
       showMessage(
-        error.message || "Teacher registration failed.",
+        "Invitation request completed for " + teacher.email +
+        ". Check the email delivery before assuming it was received."
+      );
+
+    } catch (error) {
+      console.error("Teacher invitation error:", error);
+
+      showMessage(
+        error.message || "Could not send teacher invitation.",
         true
       );
     }
@@ -390,9 +459,7 @@
     try {
       await getAdministrator();
 
-      const teacher = teachers.find(
-        item => item.id === teacherId
-      );
+      const teacher = teachers.find(item => item.id === teacherId);
 
       if (!teacher) {
         throw new Error("Teacher record not found.");
@@ -554,20 +621,14 @@
 
     } catch (error) {
       console.error("Teacher edit error:", error);
-
-      showMessage(
-        error.message || "Could not edit teacher.",
-        true
-      );
+      showMessage(error.message || "Could not edit teacher.", true);
     }
   }
 
   // DELETE TEACHER
 
   async function deleteTeacher(teacherId) {
-    const teacher = teachers.find(
-      item => item.id === teacherId
-    );
+    const teacher = teachers.find(item => item.id === teacherId);
 
     if (!teacher) return;
 
@@ -603,11 +664,7 @@
 
     } catch (error) {
       console.error("Teacher delete error:", error);
-
-      showMessage(
-        error.message || "Could not delete teacher.",
-        true
-      );
+      showMessage(error.message || "Could not delete teacher.", true);
     }
   }
 
@@ -619,11 +676,17 @@
     }
   }, true);
 
-  // HANDLE EDIT AND DELETE BUTTONS
+  // HANDLE TEACHER BUTTONS
 
   table.addEventListener("click", function(event) {
     const editButton = event.target.closest("[data-teacher-edit]");
     const deleteButton = event.target.closest("[data-teacher-delete]");
+    const inviteButton = event.target.closest("[data-teacher-invite]");
+
+    if (inviteButton) {
+      inviteTeacher(inviteButton.dataset.teacherInvite);
+      return;
+    }
 
     if (editButton) {
       editTeacher(editButton.dataset.teacherEdit);
@@ -657,14 +720,11 @@
         escapeHTML(error.message) +
         '</td></tr>';
 
-      showMessage(
-        error.message || "Teacher system could not start.",
-        true
-      );
+      showMessage(error.message || "Teacher system could not start.", true);
     }
   }
 
   start();
 
 })();
-        
+                  
