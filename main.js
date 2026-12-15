@@ -4,7 +4,9 @@
 // ==========================================
 // EDUCONNECT LOGIN SYSTEM
 // ADMIN: SUPABASE AUTH
-// TEACHER, STUDENT, PARENT: EXISTING LOGIN
+// TEACHER: SUPABASE AUTH
+// STUDENT: EXISTING LOGIN
+// PARENT: EXISTING LOGIN
 // ==========================================
 
 const adminStorageKey = "educonnect_admin_data";
@@ -61,16 +63,13 @@ function showMessage(text, color) {
 // ==========================================
 
 function getSupabase() {
-  if (
-    typeof supabaseClient === "undefined" ||
-    !supabaseClient
-  ) {
+  if (!window.supabaseClient) {
     throw new Error(
       "Supabase is not connected. Please check supabase-config.js."
     );
   }
 
-  return supabaseClient;
+  return window.supabaseClient;
 }
 
 // ==========================================
@@ -87,7 +86,6 @@ async function activateAdministrator(client, schoolCode) {
 
   const user = authData.user;
 
-  // Attempt to activate membership.
   const { data: activation, error: activationError } =
     await client.rpc("activate_school_administrator", {
       p_school_code: schoolCode
@@ -97,7 +95,6 @@ async function activateAdministrator(client, schoolCode) {
     throw activationError;
   }
 
-  // Check that this account has administrator membership.
   const { data: membership, error: membershipError } =
     await client
       .from("school_members")
@@ -117,7 +114,6 @@ async function activateAdministrator(client, schoolCode) {
     );
   }
 
-  // Confirm that the membership belongs to the entered school.
   const { data: school, error: schoolError } =
     await client
       .from("schools")
@@ -152,6 +148,119 @@ async function activateAdministrator(client, schoolCode) {
 }
 
 // ==========================================
+// TEACHER LOGIN - SUPABASE AUTH
+// ==========================================
+
+async function loginTeacher(client, schoolCode, email, password) {
+  showMessage("Signing in teacher account...", "blue");
+
+  // Step 1: Authenticate teacher with Supabase Auth.
+
+  const { data: authData, error: authError } =
+    await client.auth.signInWithPassword({
+      email: email.toLowerCase(),
+      password: password
+    });
+
+  if (authError) {
+    throw new Error(
+      "Teacher sign-in failed. Check your email and password, and confirm that you accepted your invitation."
+    );
+  }
+
+  if (!authData.user) {
+    throw new Error("Teacher account could not be verified.");
+  }
+
+  const user = authData.user;
+
+  // Step 2: Find the teacher record linked to this Auth account.
+
+  const { data: teacher, error: teacherError } =
+    await client
+      .from("teachers")
+      .select("id, school_id, teacher_code, name, email, user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+  if (teacherError) {
+    console.error("Teacher record lookup error:", teacherError);
+
+    throw new Error(
+      "Your account was authenticated, but EduConnect could not read your teacher record. Please check the teacher table's Supabase access policies."
+    );
+  }
+
+  if (!teacher) {
+    throw new Error(
+      "Your login account is not linked to a registered teacher record. Please contact your school administrator."
+    );
+  }
+
+  // Step 3: Confirm that the teacher record belongs to this Auth user.
+
+  if (teacher.user_id !== user.id) {
+    throw new Error(
+      "Your teacher account could not be matched to your school record."
+    );
+  }
+
+  // Step 4: Confirm the teacher's school.
+
+  const { data: school, error: schoolError } =
+    await client
+      .from("schools")
+      .select("id, school_code")
+      .eq("id", teacher.school_id)
+      .maybeSingle();
+
+  if (schoolError) {
+    console.error("Teacher school lookup error:", schoolError);
+
+    throw new Error(
+      "Your teacher record was found, but EduConnect could not verify your school. Please check the school access policies."
+    );
+  }
+
+  if (!school) {
+    throw new Error(
+      "The school linked to this teacher account could not be found."
+    );
+  }
+
+  // Step 5: Check the entered School ID.
+
+  const actualSchoolCode =
+    String(school.school_code || "").trim().toUpperCase();
+
+  if (actualSchoolCode !== schoolCode.toUpperCase()) {
+    throw new Error(
+      "Incorrect School ID for this teacher account."
+    );
+  }
+
+  // Step 6: Save the teacher's login session.
+
+  sessionStorage.setItem(
+    "educonnect_logged_in_teacher",
+    JSON.stringify({
+      user_id: user.id,
+      teacher_id: teacher.id,
+      teacher_code: teacher.teacher_code,
+      teacher_name: teacher.name,
+      email: teacher.email,
+      school_id: teacher.school_id,
+      school_code: actualSchoolCode,
+      role: "teacher"
+    })
+  );
+
+  // Step 7: Open teacher dashboard.
+
+  window.location.href = "teacher.html";
+}
+
+// ==========================================
 // ADMINISTRATOR ACCOUNT REGISTRATION BUTTON
 // ==========================================
 
@@ -164,6 +273,7 @@ if (loginForm) {
 
   if (submitButton) {
     createAdminButton = document.createElement("button");
+
     createAdminButton.type = "button";
     createAdminButton.textContent =
       "Create Administrator Account";
@@ -178,6 +288,10 @@ if (loginForm) {
     );
   }
 }
+
+// ==========================================
+// SHOW ADMIN REGISTRATION BUTTON
+// ==========================================
 
 function updateAdminButton() {
   if (!createAdminButton || !roleSelect) return;
@@ -217,7 +331,9 @@ if (createAdminButton) {
     }
 
     if (password.length < 6) {
-      showMessage("Your password must contain at least 6 characters.");
+      showMessage(
+        "Your password must contain at least 6 characters."
+      );
       return;
     }
 
@@ -234,7 +350,6 @@ if (createAdminButton) {
 
       if (error) throw error;
 
-      // Some Supabase projects allow immediate sign-in.
       if (data.session) {
         await activateAdministrator(client, schoolCode);
         return;
@@ -247,7 +362,11 @@ if (createAdminButton) {
 
     } catch (error) {
       console.error("Administrator registration error:", error);
-      showMessage(error.message || "Administrator registration failed.");
+
+      showMessage(
+        error.message || "Administrator registration failed."
+      );
+
     } finally {
       createAdminButton.disabled = false;
       createAdminButton.textContent =
@@ -266,7 +385,8 @@ if (loginForm) {
 
     const schoolId = document
       .getElementById("schoolId")
-      .value.trim();
+      .value.trim()
+      .toUpperCase();
 
     const role = roleSelect.value.trim();
 
@@ -282,12 +402,10 @@ if (loginForm) {
     }
 
     // ======================================
-    // ADMINISTRATOR LOGIN - SUPABASE
+    // ADMINISTRATOR LOGIN
     // ======================================
 
     if (role === "Administrator") {
-      const schoolCode = schoolId.toUpperCase();
-
       try {
         const client = getSupabase();
 
@@ -300,7 +418,7 @@ if (loginForm) {
 
         if (error) throw error;
 
-        await activateAdministrator(client, schoolCode);
+        await activateAdministrator(client, schoolId);
 
       } catch (error) {
         console.error("Administrator login error:", error);
@@ -315,67 +433,54 @@ if (loginForm) {
     }
 
     // ======================================
-    // EXISTING TEACHER, STUDENT AND PARENT
+    // TEACHER LOGIN - SUPABASE
     // ======================================
 
-    if (schoolId.toUpperCase() !== "EDU001") {
-      showMessage("Incorrect School ID.");
+    if (role === "Teacher") {
+      try {
+        const client = getSupabase();
+
+        await loginTeacher(
+          client,
+          schoolId,
+          username,
+          password
+        );
+
+      } catch (error) {
+        console.error("Teacher login error:", error);
+
+        showMessage(
+          error.message || "Teacher login failed."
+        );
+      }
+
       return;
     }
+
+    // ======================================
+    // STUDENT AND PARENT EXISTING LOGIN
+    // ======================================
 
     const schoolData = loadSchoolData();
 
-    const teachers = Array.isArray(schoolData.teachers)
-      ? schoolData.teachers : [];
-
     const students = Array.isArray(schoolData.students)
-      ? schoolData.students : [];
+      ? schoolData.students
+      : [];
 
     const parents = Array.isArray(schoolData.parents)
-      ? schoolData.parents : [];
+      ? schoolData.parents
+      : [];
 
-    // TEACHER LOGIN
-
-    if (role === "Teacher") {
-      const teacher = teachers.find(function (item) {
-        return String(item.id || "").trim().toLowerCase() ===
-          username.toLowerCase() &&
-          String(item.password || "") === password;
-      });
-
-      if (teacher) {
-        sessionStorage.setItem(
-          "educonnect_logged_in_teacher",
-          teacher.id
-        );
-
-        window.location.href = "teacher.html";
-        return;
-      }
-
-      if (
-        username.toLowerCase() === "teacher@test.com" &&
-        password === "123456"
-      ) {
-        sessionStorage.setItem(
-          "educonnect_logged_in_teacher",
-          "DEMO_TEACHER"
-        );
-
-        window.location.href = "teacher.html";
-        return;
-      }
-
-      showMessage("Teacher ID or password is incorrect.");
-      return;
-    }
-
+    // ======================================
     // STUDENT LOGIN
+    // ======================================
 
     if (role === "Student") {
       const student = students.find(function (item) {
         return String(item.registrationNumber || "")
-          .trim().toLowerCase() === username.toLowerCase();
+          .trim()
+          .toLowerCase() === username.toLowerCase();
       });
 
       if (!student) {
@@ -402,19 +507,23 @@ if (loginForm) {
       return;
     }
 
+    // ======================================
     // PARENT LOGIN
+    // ======================================
 
     if (role === "Parent") {
       const parent = parents.find(function (item) {
-        return String(item.email || "").trim().toLowerCase() ===
-          username.toLowerCase() &&
+        return String(item.email || "")
+          .trim()
+          .toLowerCase() === username.toLowerCase() &&
           String(item.password || "") === password;
       });
 
       if (!parent) {
         const emailExists = parents.some(function (item) {
-          return String(item.email || "").trim().toLowerCase() ===
-            username.toLowerCase();
+          return String(item.email || "")
+            .trim()
+            .toLowerCase() === username.toLowerCase();
         });
 
         if (parents.length === 0) {
@@ -434,9 +543,11 @@ if (loginForm) {
 
       const linkedStudent = students.find(function (student) {
         return String(student.registrationNumber || "")
-          .trim().toLowerCase() ===
+          .trim()
+          .toLowerCase() ===
           String(parent.studentRegistrationNumber || "")
-            .trim().toLowerCase();
+            .trim()
+            .toLowerCase();
       });
 
       if (!linkedStudent) {
@@ -471,5 +582,4 @@ if (forgotPassword) {
       "Please contact your school administrator to reset your password."
     );
   });
-    }
-      
+}
